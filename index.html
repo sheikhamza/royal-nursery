@@ -933,6 +933,11 @@
       const cloudData = await res.json();
       if (cloudData && cloudData.customers) {
         state = cloudData;
+        if (!state.eod) state.eod = {};
+        if (!state.finance) state.finance = [];
+        if (!state.attendance) state.attendance = {};
+        if (!state.visitMali) state.visitMali = {};
+        if (!state.schedule) state.schedule = buildSmartSchedule(state.customers);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         renderToday();
         if (document.getElementById("tab-monthly").classList.contains("active")) renderMonthly();
