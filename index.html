@@ -725,6 +725,7 @@
           <div style="font-size:0.83rem; color:var(--muted);">Tamam marked EOD visits aur data backup/restore options.</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="pushLocalToCloud()">☁️ Push Local Data to Cloud</button>
           <button class="btn btn-outline" onclick="window.print()">🖨️ Print EOD Summary</button>
           <button class="btn btn-outline" onclick="exportData()">⬇️ Export Backup (JSON)</button>
           <label class="btn btn-outline" style="cursor:pointer;">
@@ -1357,6 +1358,11 @@
       `;
       tbody.appendChild(tr);
     });
+  }
+
+  function pushLocalToCloud() {
+    saveState(state);
+    showToast("Local data uploaded to Cloud!");
   }
 
   function exportData() {
