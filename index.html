@@ -1182,7 +1182,7 @@
       });
       card.innerHTML = `
         <div class="day-header">
-          <span>Day ${d} (${wdNames[d % 7]}) ${d === todayCycle ? "(Today)" : ""}</span>
+          <span>Day ${d} ${d === todayCycle ? "(Today)" : ""}</span>
           <span style="display:flex; align-items:center; gap:6px;">
             <span style="font-size:0.78rem; color:var(--muted);">${slotIds.length}/6</span>
             <button class="btn btn-sm btn-outline no-print" style="padding:2px 7px; font-size:0.75rem;" onclick="openSchedModal(${d})">✏️</button>
