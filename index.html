@@ -376,6 +376,7 @@
     <button class="nav-btn" onclick="switchTab('staff', this)">👷 Mali &amp; Staff</button>
     <button class="nav-btn" onclick="switchTab('invoice', this)">🧾 Invoice</button>
     <button class="nav-btn" onclick="switchTab('reports', this)">📊 EOD Reports</button>
+    <button class="nav-btn" onclick="syncFromCloud(true)" title="Sync from Cloud">🔄 Sync</button>
   </nav>
 </header>
 
@@ -925,9 +926,9 @@
     }).catch(() => {});
   }
 
-  async function syncFromCloud() {
+  async function syncFromCloud(manual = false) {
     try {
-      const res = await fetch(FIREBASE_URL);
+      const res = await fetch(FIREBASE_URL + "?t=" + Date.now(), { cache: "no-store" });
       if (!res.ok) return;
       const cloudData = await res.json();
       if (cloudData && cloudData.customers) {
@@ -940,6 +941,7 @@
         if (document.getElementById("tab-staff").classList.contains("active")) renderStaff();
         if (document.getElementById("tab-invoice").classList.contains("active")) renderInvoice();
         if (document.getElementById("tab-reports").classList.contains("active")) renderReports();
+        if (manual) showToast("Cloud data synced!");
       } else {
         saveState(state);
       }
@@ -977,6 +979,7 @@
     if (tabId === "staff") renderStaff();
     if (tabId === "invoice") renderInvoice();
     if (tabId === "reports") renderReports();
+    syncFromCloud(false);
   }
 
   // --- TODAY & EOD ---
