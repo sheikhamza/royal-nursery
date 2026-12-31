@@ -315,6 +315,47 @@
     .modal-field label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .modal-field input, .modal-field select { width: 100%; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+      header { padding: 14px 16px; }
+      .brand h1 { font-size: 1.08rem; }
+      .brand p { font-size: 0.74rem; }
+      .nav-tabs {
+        width: 100%;
+        display: flex;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .nav-btn {
+        flex: 0 0 auto;
+        padding: 7px 12px;
+        font-size: 0.82rem;
+        white-space: nowrap;
+      }
+      main { margin: 14px auto; padding: 0 12px 36px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .stat-card { padding: 12px 14px; }
+      .stat-value { font-size: 1.35rem; }
+      .card { padding: 14px; border-radius: 10px; }
+      .card-header { flex-direction: column; align-items: stretch; gap: 10px; }
+      .visit-list, .month-grid { grid-template-columns: 1fr; }
+      form input, form select, form button,
+      .card-header input, .card-header select {
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+      .table-wrap { -webkit-overflow-scrolling: touch; }
+      th, td { padding: 8px 10px; font-size: 0.82rem; white-space: nowrap; }
+      #invoice-paper { padding: 14px !important; }
+      .modal-box { padding: 18px; max-height: 90vh; overflow-y: auto; }
+    }
+
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
