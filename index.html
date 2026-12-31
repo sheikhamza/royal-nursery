@@ -629,6 +629,7 @@
               <th>Off Days</th>
               <th>Total Advance Paid</th>
               <th>Remaining Payable</th>
+              <th class="no-print">Action</th>
             </tr>
           </thead>
           <tbody id="staff-summary-tbody"></tbody>
@@ -801,6 +802,26 @@
     <div class="modal-actions">
       <button type="button" class="btn btn-outline" onclick="closeEditModal()">Cancel</button>
       <button type="button" class="btn btn-primary" onclick="saveCustomerModal()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT STAFF MODAL -->
+<div id="edit-staff-modal" class="modal-backdrop" onclick="if(event.target===this) closeStaffModal()">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Edit Mali / Staff</div>
+    <input type="hidden" id="edit-staff-id" />
+    <div class="modal-field">
+      <label>Staff / Mali Name</label>
+      <input type="text" id="edit-staff-name" required />
+    </div>
+    <div class="modal-field">
+      <label>Monthly Salary (Rs)</label>
+      <input type="number" id="edit-staff-salary" min="0" required />
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="closeStaffModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="saveStaffModal()">💾 Save Changes</button>
     </div>
   </div>
 </div>
@@ -1572,6 +1593,10 @@
         <td style="color:var(--danger); font-weight:700;">${off}</td>
         <td>Rs ${totalAdv.toLocaleString()}</td>
         <td style="font-weight:700; color:${remaining >= 0 ? 'var(--primary)' : 'var(--danger)'};">Rs ${remaining.toLocaleString()}</td>
+        <td class="no-print">
+          <button class="btn btn-sm btn-outline" onclick="openStaffModal(${s.id})">✏️ Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteStaffMember(${s.id})">🗑️</button>
+        </td>
       `;
       sumTbody.appendChild(tr);
     });
@@ -1608,6 +1633,41 @@
     e.target.reset();
     renderStaff();
     showToast("Staff member added!");
+  }
+
+  function openStaffModal(id) {
+    const s = state.staff.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById("edit-staff-id").value = s.id;
+    document.getElementById("edit-staff-name").value = s.name;
+    document.getElementById("edit-staff-salary").value = s.salary;
+    document.getElementById("edit-staff-modal").classList.add("open");
+  }
+
+  function closeStaffModal() {
+    document.getElementById("edit-staff-modal").classList.remove("open");
+  }
+
+  function saveStaffModal() {
+    const id = Number(document.getElementById("edit-staff-id").value);
+    const s = state.staff.find(x => x.id === id);
+    if (!s) return;
+    s.name = document.getElementById("edit-staff-name").value.trim() || s.name;
+    s.salary = Number(document.getElementById("edit-staff-salary").value) || 0;
+    saveState();
+    closeStaffModal();
+    renderStaff();
+    renderToday();
+    showToast("Staff updated!");
+  }
+
+  function deleteStaffMember(id) {
+    if (!confirm("Delete this staff member?")) return;
+    state.staff = state.staff.filter(x => x.id !== id);
+    saveState();
+    renderStaff();
+    renderToday();
+    showToast("Staff member deleted.");
   }
 
   function exportStaffCSV() {
