@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Plantation — Maintenance &amp; Gardener System</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --surface-alt: #f0f5f1;
+      --border: #dce5de;
+      --text: #1b2a1f;
+      --muted: #5c7061;
+      --primary: #1f7a4c;
+      --primary-hover: #165e3a;
+      --primary-light: #e6f4ec;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --info: #0284c7;
+      --info-light: #e0f2fe;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(20, 45, 28, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #155333, #1f7a4c);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(255,255,255,0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .brand h1 { font-size: 1.25rem; font-weight: 700; }
+    .brand p { font-size: 0.8rem; opacity: 0.85; }
+
+    .nav-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .nav-btn {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.24); }
+    .nav-btn.active {
+      background: #fff;
+      color: var(--primary);
+      border-color: #fff;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Stats Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-value { font-size: 1.75rem; font-weight: 700; margin-top: 4px; color: var(--text); }
+    .stat-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title { font-size: 1.1rem; font-weight: 700; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--surface-alt); }
+    .btn-danger { background: var(--danger-light); color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+
+    input, select, textarea {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--primary-light);
+      border-color: var(--primary);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .badge-area { background: var(--info-light); color: var(--info); }
+    .badge-done { background: var(--primary-light); color: var(--primary); }
+    .badge-missed { background: var(--danger-light); color: var(--danger); }
+    .badge-pending { background: var(--warning-light); color: var(--warning); }
+
+    /* Today's Visit Cards */
+    .visit-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+    }
+    .visit-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .visit-item.done { border-left: 4px solid var(--primary); background: #f4fbf7; }
+    .visit-item.missed { border-left: 4px solid var(--danger); background: #fef6f6; }
+    .visit-item.pending { border-left: 4px solid var(--warning); }
+
+    .visit-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .visit-name { font-weight: 700; font-size: 1rem; }
+    .visit-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+    tr:hover td { background: #fafcfa; }
+
+    /* Monthly Grid */
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .day-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fff;
+    }
+    .day-card.today {
+      border: 2px solid var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+    .day-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; margin-bottom: 8px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .day-slots { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .day-slot {
+      font-size: 0.83rem;
+      padding: 5px 8px;
+      background: var(--surface-alt);
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* WhatsApp Box */
+    .wa-box {
+      background: #ece5dd;
+      border-radius: 10px;
+      padding: 14px;
+      font-family: 'Segoe UI', sans-serif;
+      white-space: pre-wrap;
+      font-size: 0.88rem;
+      border: 1px solid #d5cdc4;
+      margin-top: 10px;
+    }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #1b2a1f; color: #fff;
+      padding: 10px 18px; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+      display: none; z-index: 999;
+    }
+
+    @media print {
+      body { background: #fff; }
+      header, .nav-tabs, .btn, form, #search-customer, .toast, .no-print, .modal-backdrop, .no-print-cards { display: none !important; }
+      .print-only { display: block !important; }
+      main { max-width: 100%; margin: 0; padding: 0; }
+      .card { box-shadow: none; border: none; padding: 0; }
+      .month-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .day-card, .visit-item, tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .day-card { border: 1px solid #999; }
+      #invoice-paper { border: none !important; padding: 0 !important; }
+      #invoice-paper input, #invoice-paper select {
+        border: none !important;
+        background: transparent !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        padding: 0 !important;
+        font-family: inherit !important;
+        color: var(--text) !important;
+      }
+      #invoice-paper input::placeholder { color: transparent !important; }
+    }
+
+    .print-only { display: none; }
+
+    /* Modern Edit Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(15, 30, 20, 0.5);
+      display: none; align-items: center; justify-content: center;
+      z-index: 1000; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 14px;
+      width: 100%; max-width: 440px;
+      padding: 24px; box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+    }
+    .modal-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 16px; }
+    .modal-field { margin-bottom: 12px; }
+    .modal-field label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .modal-field input, .modal-field select { width: 100%; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🌿</div>
+    <div>
+      <h1>Royal Plantation Maintenance</h1>
+      <p>Monthly Repeating Schedule • Daily 6-Location Route • EOD Tracker</p>
+    </div>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-btn active" onclick="switchTab('today', this)">📅 Today &amp; EOD</button>
+    <button class="nav-btn" onclick="switchTab('monthly', this)">🗓️ Monthly Schedule</button>
+    <button class="nav-btn" onclick="switchTab('customers', this)">🏢 Customers</button>
+    <button class="nav-btn" onclick="switchTab('finance', this)">💰 Sale &amp; Expense</button>
+    <button class="nav-btn" onclick="switchTab('staff', this)">👷 Mali &amp; Staff</button>
+    <button class="nav-btn" onclick="switchTab('invoice', this)">🧾 Invoice</button>
+    <button class="nav-btn" onclick="switchTab('reports', this)">📊 EOD Reports</button>
+  </nav>
+</header>
+
+<main>
+  <!-- TAB 1: TODAY & EOD -->
+  <section id="tab-today" class="tab-panel active">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Selected Date</div>
+        <div class="stat-value" id="stat-date" style="font-size:1.3rem;">—</div>
+        <div class="stat-sub" id="stat-cycle-day">Cycle Day —</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Today's Visits</div>
+        <div class="stat-value" id="stat-total">0 / 6</div>
+        <div class="stat-sub">Daily gardener capacity: 6</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed (EOD)</div>
+        <div class="stat-value" id="stat-done" style="color:var(--primary);">0</div>
+        <div class="stat-sub" id="stat-missed">0 Missed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Customers</div>
+        <div class="stat-value" id="stat-customers">0</div>
+        <div class="stat-sub">Repeating monthly cycle</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Gardener Daily Route &amp; EOD Check-In</div>
+          <div style="font-size:0.83rem; color:var(--muted);">Morning mein route bhejein, aur shaam (EOD) ko Visited / Missed mark karein.</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="date" id="selected-date" onchange="renderToday()" />
+          <button class="btn btn-primary" onclick="copyWhatsAppReport()">📋 Copy Morning WhatsApp Report</button>
+          <button class="btn btn-outline" onclick="window.print()">🖨️ Print Daily EOD</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:14px; padding:10px 12px; background:var(--surface-alt); border-radius:8px;" class="no-print">
+        <span style="font-size:0.85rem; font-weight:600; color:var(--muted);">👷 Quick Assign All Today's Visits:</span>
+        <select id="bulk-mali-select" style="padding:5px 10px; font-size:0.85rem;"></select>
+        <button class="btn btn-sm btn-primary" onclick="assignAllMaliToday()">Apply to All</button>
+        <button class="btn btn-sm btn-outline" onclick="clearAllMaliToday()">Clear All</button>
+      </div>
+
+      <div id="today-visits" class="visit-list no-print-cards"></div>
+
+      <div id="today-print-table" class="print-only">
+        <h3 style="margin-bottom:8px;">🌿 Royal Plantation — Daily EOD Report (<span id="print-eod-date"></span>)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Customer / Site</th>
+              <th>Area</th>
+              <th>Time</th>
+              <th>Assigned Mali</th>
+              <th>EOD Status</th>
+            </tr>
+          </thead>
+          <tbody id="today-print-tbody"></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:20px;" class="no-print">
+        <div style="font-weight:700; font-size:0.9rem; color:var(--muted);">📱 Morning WhatsApp Message Preview:</div>
+        <div id="wa-preview" class="wa-box"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: MONTHLY SCHEDULE -->
+  <section id="tab-monthly" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">31-Day Repeating Monthly Schedule (6+ Locations / Day)</div>
+          <div style="font-size:0.83rem; color:var(--muted);">Nearby areas ko ek saath group kiya gaya hai. Har month yehi 31-day cycle repeat hoga.</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="regenerateSchedule()">🔄 Auto-Generate Smart Schedule</button>
+          <button class="btn btn-outline" onclick="exportScheduleCSV()">📥 Export Excel (CSV)</button>
+          <button class="btn btn-outline" onclick="window.print()">🖨️ Print Schedule</button>
+        </div>
+      </div>
+      <div id="month-grid" class="month-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: CUSTOMERS -->
+  <section id="tab-customers" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Add New Customer</div>
+      </div>
+      <form onsubmit="addCustomer(event)" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <input type="text" id="new-name" placeholder="Customer / Site Name" required style="flex:2; min-width:180px;" />
+        <select id="new-area" required style="flex:1; min-width:160px;" onchange="document.getElementById('new-area-other').style.display = this.value==='Other' ? 'block' : 'none';">
+          <option value="North Nazimabad">North Nazimabad</option>
+          <option value="Nazimabad">Nazimabad</option>
+          <option value="Naya Nazimabad">Naya Nazimabad</option>
+          <option value="North Karachi">North Karachi</option>
+          <option value="Gulshan">Gulshan</option>
+          <option value="FB Area">FB Area</option>
+          <option value="Shahreh Faisal">Shahreh Faisal</option>
+          <option value="DHA / Clifton">DHA / Clifton</option>
+          <option value="Korangi">Korangi</option>
+          <option value="Other">Other (Custom)</option>
+        </select>
+        <input type="text" id="new-area-other" placeholder="Enter custom area..." style="display:none; flex:1; min-width:150px;" />
+        <input type="number" id="new-visits" placeholder="Visits/Month" min="1" max="30" value="4" required style="width:120px;" />
+        <input type="number" id="new-charges" placeholder="Charges (Rs)" min="0" value="0" style="width:130px;" />
+        <input type="text" id="new-time" placeholder="Time (e.g. 9 to 11)" style="width:140px;" />
+        <input type="url" id="new-map" placeholder="Google Maps Link (optional)" style="flex:1; min-width:180px;" />
+        <button type="submit" class="btn btn-primary">➕ Add Customer</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Master Customer Directory</div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="text" id="search-customer" placeholder="🔍 Search customer or area..." oninput="renderCustomers()" style="width:220px;" />
+          <button class="btn btn-outline" onclick="exportCustomersCSV()">📥 Export Excel (CSV)</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer / Site</th>
+              <th>Area / Zone</th>
+              <th>Monthly Visits</th>
+              <th>Charges (Rs)</th>
+              <th>Preferred Time</th>
+              <th>Status</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="customers-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SALE & EXPENSE -->
+  <section id="tab-finance" class="tab-panel">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Sale</div>
+        <div class="stat-value" id="fin-total-sale" style="color:var(--primary);">Rs 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Expense</div>
+        <div class="stat-value" id="fin-total-exp" style="color:var(--danger);">Rs 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Net Balance</div>
+        <div class="stat-value" id="fin-net">Rs 0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Add Daily Sale &amp; Expense Entry</div>
+      </div>
+      <form onsubmit="addFinanceEntry(event)" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <input type="date" id="fin-date" required />
+        <select id="fin-type" required style="width:130px;">
+          <option value="expense">Expense</option>
+          <option value="sale">Sale</option>
+        </select>
+        <input type="text" id="fin-detail" placeholder="Detail (e.g. 500 petrol, client payment)" required style="flex:2; min-width:200px;" />
+        <input type="number" id="fin-amount" placeholder="Amount (Rs)" min="0" required style="width:140px;" />
+        <input type="text" id="fin-adv" placeholder="Advance / Others" style="flex:1; min-width:150px;" />
+        <button type="submit" class="btn btn-primary">➕ Save Entry</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Daily Sale &amp; Expense Log</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="exportFinanceCSV()">📥 Export Excel (CSV)</button>
+          <button class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Expense Detail</th>
+              <th>Daily Sale</th>
+              <th>Daily Expense</th>
+              <th>Net Total</th>
+              <th>Advance &amp; Others</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="finance-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: MALI & STAFF ATTENDANCE -->
+  <section id="tab-staff" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Daily Mali / Staff Attendance &amp; Advance</div>
+          <div style="font-size:0.83rem; color:var(--muted);">Date select kar ke Present / Off mark karein aur agar koi advance diya ho toh likh dein.</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="date" id="staff-date" onchange="renderStaff()" />
+          <button class="btn btn-outline" onclick="exportStaffCSV()">📥 Export Excel (CSV)</button>
+          <button class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Staff / Mali Name</th>
+              <th>Monthly Salary</th>
+              <th>Today's Attendance</th>
+              <th>Advance Today (Rs)</th>
+            </tr>
+          </thead>
+          <tbody id="staff-daily-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Monthly Salary &amp; Attendance Summary</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Monthly Salary</th>
+              <th>Present Days</th>
+              <th>Off Days</th>
+              <th>Total Advance Paid</th>
+              <th>Remaining Payable</th>
+            </tr>
+          </thead>
+          <tbody id="staff-summary-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Add New Mali / Staff Member</div>
+      </div>
+      <form onsubmit="addStaffMember(event)" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <input type="text" id="new-staff-name" placeholder="Staff Name" required style="flex:2; min-width:180px;" />
+        <input type="number" id="new-staff-salary" placeholder="Monthly Salary (Rs)" min="0" required style="flex:1; min-width:160px;" />
+        <button type="submit" class="btn btn-primary">➕ Add Staff</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- TAB 6: CLIENT INVOICE -->
+  <section id="tab-invoice" class="tab-panel">
+    <div class="card">
+      <div class="card-header no-print">
+        <div>
+          <div class="card-title">Client Visit Invoice (Date &amp; Day Wise)</div>
+          <div style="font-size:0.83rem; color:var(--muted);">Customer select karein — mali kab kab gaya uski date/day ke hisab se editable invoice banegi.</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <select id="inv-customer" onchange="renderInvoice()" style="min-width:200px;"></select>
+          <input type="month" id="inv-month" onchange="renderInvoice()" />
+          <button class="btn btn-primary" onclick="window.print()">🖨️ Print Invoice</button>
+        </div>
+      </div>
+
+      <div id="invoice-paper" style="border:1px solid var(--border); border-radius:10px; padding:24px; background:#fff;">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:16px; border-bottom:2px solid var(--primary); padding-bottom:14px; margin-bottom:16px;">
+          <div>
+            <h2 style="color:var(--primary); margin:0;">🌿 Royal Plantation</h2>
+            <div style="font-size:0.85rem; color:var(--muted);">Plantation &amp; Garden Maintenance Services</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700; font-size:1.1rem;">INVOICE</div>
+            <div style="font-size:0.85rem; color:var(--muted);">Month: <span id="inv-month-label">—</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:18px;">
+          <div>
+            <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase;">Bill To:</div>
+            <div id="inv-client-name" style="font-weight:700; font-size:1.05rem;">—</div>
+            <div id="inv-client-area" style="font-size:0.85rem; color:var(--muted);">—</div>
+          </div>
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+            <div>
+              <label style="font-size:0.78rem; color:var(--muted); display:block;">Monthly Amount (Rs)</label>
+              <input type="number" id="inv-amount" value="0" min="0" style="width:130px; font-weight:700;" onchange="updateInvoiceTotal()" />
+            </div>
+            <div>
+              <label style="font-size:0.78rem; color:var(--muted); display:block;">Extra Charges (Rs)</label>
+              <input type="number" id="inv-extra" value="0" min="0" style="width:120px;" onchange="updateInvoiceTotal()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Day</th>
+                <th>Visit Status</th>
+                <th>Notes (Editable)</th>
+              </tr>
+            </thead>
+            <tbody id="inv-visits-tbody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; padding-top:12px; border-top:2px solid var(--border); flex-wrap:wrap; gap:12px;">
+          <div style="font-size:0.88rem; color:var(--muted);">Total Visits Logged: <strong id="inv-visit-count">0</strong></div>
+          <div style="font-size:1.2rem; font-weight:700; color:var(--primary);">Total Payable: Rs <span id="inv-total">0</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: EOD REPORTS -->
+  <section id="tab-reports" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">EOD History &amp; Data Backup</div>
+          <div style="font-size:0.83rem; color:var(--muted);">Tamam marked EOD visits aur data backup/restore options.</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="window.print()">🖨️ Print EOD Summary</button>
+          <button class="btn btn-outline" onclick="exportData()">⬇️ Export Backup (JSON)</button>
+          <label class="btn btn-outline" style="cursor:pointer;">
+            ⬆️ Import Backup
+            <input type="file" accept=".json" onchange="importData(event)" style="display:none;" />
+          </label>
+          <button class="btn btn-danger" onclick="resetToDefault()">♻️ Reset Default Data</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Cycle Day</th>
+              <th>Total Scheduled</th>
+              <th>Visited (Done)</th>
+              <th>Missed</th>
+              <th>Completion %</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="reports-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<!-- EDIT CUSTOMER MODAL -->
+<div id="edit-modal" class="modal-backdrop" onclick="if(event.target===this) closeEditModal()">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Edit Customer</div>
+    <input type="hidden" id="edit-id" />
+    <div class="modal-field">
+      <label>Customer / Site Name</label>
+      <input type="text" id="edit-name" required />
+    </div>
+    <div class="modal-field">
+      <label>Area / Zone</label>
+      <select id="edit-area" onchange="document.getElementById('edit-area-other').style.display = this.value==='Other' ? 'block' : 'none';">
+        <option value="North Nazimabad">North Nazimabad</option>
+        <option value="Nazimabad">Nazimabad</option>
+        <option value="Naya Nazimabad">Naya Nazimabad</option>
+        <option value="North Karachi">North Karachi</option>
+        <option value="Gulshan">Gulshan</option>
+        <option value="FB Area">FB Area</option>
+        <option value="Shahreh Faisal">Shahreh Faisal</option>
+        <option value="DHA / Clifton">DHA / Clifton</option>
+        <option value="Korangi">Korangi</option>
+        <option value="Other">Other (Custom)</option>
+      </select>
+      <input type="text" id="edit-area-other" placeholder="Enter custom area..." style="display:none; margin-top:6px;" />
+    </div>
+    <div class="modal-field">
+      <label>Monthly Visits</label>
+      <input type="number" id="edit-visits" min="1" max="30" required />
+    </div>
+    <div class="modal-field">
+      <label>Monthly Charges (Rs)</label>
+      <input type="number" id="edit-charges" min="0" />
+    </div>
+    <div class="modal-field">
+      <label>Preferred Time</label>
+      <input type="text" id="edit-time" placeholder="e.g. 9 to 11" />
+    </div>
+    <div class="modal-field">
+      <label>Google Maps Link</label>
+      <input type="url" id="edit-map" placeholder="https://maps.google.com/..." />
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="closeEditModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="saveCustomerModal()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT SCHEDULE DAY MODAL -->
+<div id="sched-modal" class="modal-backdrop" onclick="if(event.target===this) closeSchedModal()">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Edit Schedule — <span id="sched-modal-day-label">Day 1</span></div>
+    <input type="hidden" id="sched-modal-day" />
+    <div id="sched-modal-slots" style="display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow-y:auto;"></div>
+    <button type="button" class="btn btn-outline btn-sm" style="margin-top:10px; width:100%;" onclick="addSchedSlotRow()">➕ Add Another Slot (6+)</button>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="closeSchedModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="saveSchedModal()">💾 Save Day</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- INITIAL DATA (from Customer sheet.xlsx + Handwritten Image) ---
+  const DEFAULT_CUSTOMERS = [
+    { id: 1, name: "Gul Shinwari", area: "North Nazimabad", visits: 4, charges: 6000, time: "5 to 6", active: true },
+    { id: 2, name: "Sugar Late North", area: "North Nazimabad", visits: 12, charges: 8000, time: "4 to 5", active: true },
+    { id: 3, name: "Spring North Nazimabad", area: "North Nazimabad", visits: 12, charges: 12000, time: "6 to 7", active: true },
+    { id: 4, name: "7 Spice / DC", area: "North Nazimabad", visits: 26, charges: 30000, time: "2 to 4", active: true },
+    { id: 5, name: "EOBI Nazimabad", area: "Nazimabad", visits: 8, charges: 10000, time: "11 to 12", active: true },
+    { id: 6, name: "Arshad Naya Nazimabad", area: "Naya Nazimabad", visits: 2, charges: 2000, time: "", active: true },
+    { id: 7, name: "Ali / Mrs. Ali", area: "Naya Nazimabad", visits: 2, charges: 1000, time: "", active: true },
+    { id: 8, name: "Mrs Rashid (Salma Rashid)", area: "North Karachi", visits: 1, charges: 5000, time: "11 to 1", active: true },
+    { id: 9, name: "Sugar Late Gulshan", area: "Gulshan", visits: 8, charges: 8000, time: "11 to 12", active: true },
+    { id: 10, name: "Jamali House", area: "Gulshan", visits: 4, charges: 7000, time: "4 to 6", active: true },
+    { id: 11, name: "Mrs Kamran House", area: "Gulshan", visits: 8, charges: 5000, time: "", active: true },
+    { id: 12, name: "Wasti House", area: "FB Area", visits: 4, charges: 8000, time: "2 to 4", active: true },
+    { id: 13, name: "Spring Tipu Sultan", area: "Shahreh Faisal", visits: 12, charges: 12000, time: "6 to 8", active: true },
+    { id: 14, name: "Espresso", area: "Shahreh Faisal", visits: 12, charges: 24000, time: "6 to 9", active: true },
+    { id: 15, name: "Sugar Late Tipu", area: "Shahreh Faisal", visits: 12, charges: 8000, time: "9 to 10", active: true },
+    { id: 16, name: "Sugar Late DHA", area: "DHA / Clifton", visits: 8, charges: 8000, time: "9 to 10", active: true },
+    { id: 17, name: "Espresso Head Office", area: "DHA / Clifton", visits: 8, charges: 0, time: "4 to 6", active: true },
+    { id: 18, name: "Spring Bukhari", area: "DHA / Clifton", visits: 12, charges: 30000, time: "6 to 9", active: true },
+    { id: 19, name: "Spring Emaar", area: "DHA / Clifton", visits: 4, charges: 10000, time: "11 to 12", active: true },
+    { id: 20, name: "DIG House", area: "DHA / Clifton", visits: 8, charges: 10000, time: "2 to 4", active: true },
+    { id: 21, name: "EOBI Korangi", area: "Korangi", visits: 8, charges: 10000, time: "12 to 1", active: true }
+  ];
+
+  // Zone clustering order so nearby areas fall on the same days
+  const AREA_ORDER = [
+    "North Nazimabad", "Nazimabad", "Naya Nazimabad", "North Karachi",
+    "Gulshan", "FB Area",
+    "Shahreh Faisal",
+    "DHA / Clifton", "Korangi", "Other"
+  ];
+
+  const STORAGE_KEY = "royal_plantation_v1";
+
+  let state = loadState();
+
+  function loadState() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try { return JSON.parse(raw); } catch (e) {}
+    }
+    const initial = {
+      customers: JSON.parse(JSON.stringify(DEFAULT_CUSTOMERS)),
+      schedule: {}, // { "1": [custId, ...], ... "30": [...] }
+      eod: {},      // { "YYYY-MM-DD": { custId: "done" | "missed" | "pending" } }
+      finance: [],  // [ { id, date, detail, sale, expense, advance } ]
+      staff: [
+        { id: 1, name: "Manoo", salary: 40000 },
+        { id: 2, name: "Shafiq", salary: 30000 },
+        { id: 3, name: "Sanwal", salary: 30000 },
+        { id: 4, name: "Basharat", salary: 35000 },
+        { id: 5, name: "Nadeem", salary: 25000 },
+        { id: 6, name: "Farhan", salary: 25000 },
+        { id: 7, name: "Baba", salary: 24000 }
+      ],
+      attendance: {} // { "YYYY-MM-DD": { staffId: { status: "present"|"off", advance: 0 } } }
+    };
+    initial.schedule = buildSmartSchedule(initial.customers);
+    saveState(initial);
+    return initial;
+  }
+
+  function saveState(s = state) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+  }
+
+  // Farhan's 7-day weekly schedule (Mon-Sun) mapped across 31 days
+  const FARHAN_WEEKLY = {
+    1: [14, 13, 15, 5, 4, 2],           // Monday
+    2: [18, 16, 19, 21, 20, 17, 9, 11], // Tuesday
+    3: [14, 13, 15, 2],                 // Wednesday
+    4: [5, 2],                          // Thursday
+    5: [18, 16, 21, 20, 17, 9, 11],     // Friday
+    6: [14, 13, 15, 10, 11],            // Saturday
+    0: [18, 2, 8, 12, 1]                // Sunday
+  };
+
+  function buildSmartSchedule(customers) {
+    const activeIds = new Set(customers.filter(c => c.active).map(c => c.id));
+    const schedule = {};
+    for (let d = 1; d <= 31; d++) {
+      const wd = d % 7; // 1=Mon..6=Sat, 0=Sun
+      schedule[d] = (FARHAN_WEEKLY[wd] || []).filter(id => activeIds.has(id));
+    }
+    return schedule;
+  }
+
+  function regenerateSchedule() {
+    state.schedule = buildSmartSchedule(state.customers);
+    saveState();
+    renderMonthly();
+    renderToday();
+    showToast("Smart 30-day schedule regenerated!");
+  }
+
+  // --- NAVIGATION ---
+  function switchTab(tabId, btn) {
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabId).classList.add("active");
+    btn.classList.add("active");
+    if (tabId === "today") renderToday();
+    if (tabId === "monthly") renderMonthly();
+    if (tabId === "customers") renderCustomers();
+    if (tabId === "finance") renderFinance();
+    if (tabId === "staff") renderStaff();
+    if (tabId === "invoice") renderInvoice();
+    if (tabId === "reports") renderReports();
+  }
+
+  // --- TODAY & EOD ---
+  function getCycleDay(dateStr) {
+    const d = new Date(dateStr + "T00:00:00");
+    return d.getDate(); // 1..31
+  }
+
+  function renderToday() {
+    ensureStaffState();
+    const dateInput = document.getElementById("selected-date");
+    if (!dateInput.value) {
+      const now = new Date();
+      dateInput.value = now.toISOString().split("T")[0];
+    }
+    const dateStr = dateInput.value;
+    const cycleDay = getCycleDay(dateStr);
+    const slotIds = state.schedule[cycleDay] || [];
+    const eodDay = state.eod[dateStr] || {};
+    const maliDay = (state.visitMali && state.visitMali[dateStr]) || {};
+
+    const bulkSel = document.getElementById("bulk-mali-select");
+    if (bulkSel) {
+      bulkSel.innerHTML = state.staff.map(m => `<option value="${m.id}">${m.name}</option>`).join("");
+    }
+
+    document.getElementById("stat-date").textContent = dateStr;
+    document.getElementById("stat-cycle-day").textContent = `Monthly Cycle Day ${cycleDay} of 31`;
+    document.getElementById("stat-customers").textContent = state.customers.filter(c => c.active).length;
+
+    let doneCount = 0, missedCount = 0;
+    const container = document.getElementById("today-visits");
+    container.innerHTML = "";
+    const printTbody = document.getElementById("today-print-tbody");
+    printTbody.innerHTML = "";
+    document.getElementById("print-eod-date").textContent = `${dateStr} • Day ${cycleDay}`;
+
+    if (slotIds.length === 0) {
+      container.innerHTML = `<div style="color:var(--muted); padding:20px;">Is din ke liye koi visit scheduled nahi hai.</div>`;
+    }
+
+    const waLines = [`🌿 *Royal Plantation — Daily Route*`, `📅 Date: ${dateStr} (Day ${cycleDay})`, ``];
+
+    slotIds.forEach((cid, idx) => {
+      const c = state.customers.find(x => x.id === cid);
+      if (!c) return;
+      const status = eodDay[cid] || "pending";
+      if (status === "done") doneCount++;
+      if (status === "missed") missedCount++;
+
+      const assignedIds = maliDay[cid] || [];
+      const assignedNames = assignedIds.map(mid => {
+        const m = state.staff.find(x => x.id === mid);
+        return m ? m.name : "";
+      }).filter(Boolean);
+      const maliText = assignedNames.length ? assignedNames.join(", ") : "Unassigned";
+
+      waLines.push(
+        `*${idx + 1}. ${c.name}*`,
+        `   📍 Area: ${c.area}` + (c.time ? `  |  🕒 ${c.time}` : ``),
+        `   👷 Mali: ${maliText}`,
+        ...(c.mapLink ? [`   🗺️ Map: ${c.mapLink}`] : []),
+        ``
+      );
+
+      const maliPills = state.staff.map(m => {
+        const active = assignedIds.includes(m.id);
+        return `<button type="button" class="btn btn-sm ${active ? 'btn-primary' : 'btn-outline'}" style="padding:2px 8px; font-size:0.74rem;" onclick="toggleVisitMali('${dateStr}', ${cid}, ${m.id})">${m.name}</button>`;
+      }).join("");
+
+      const div = document.createElement("div");
+      div.className = `visit-item ${status}`;
+      div.innerHTML = `
+        <div class="visit-top">
+          <div>
+            <div class="visit-name">${idx + 1}. ${c.name}</div>
+            <div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <span class="badge badge-area">${c.area}</span>
+              ${c.time ? `<span style="font-size:0.8rem; color:var(--muted);">🕒 ${c.time}</span>` : ""}
+              ${c.mapLink ? `<a href="${c.mapLink}" target="_blank" class="badge no-print" style="background:#e8f5e9; color:#1b5e20; text-decoration:none;">📍 Map</a>` : ""}
+            </div>
+          </div>
+          <span class="badge badge-${status}">${status === "done" ? "✓ Visited" : status === "missed" ? "✗ Missed" : "⏳ Pending"}</span>
+        </div>
+        <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;" class="no-print">
+          👷 Assign Mali: <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">${maliPills}</div>
+        </div>
+        <div class="visit-actions no-print">
+          <button class="btn btn-sm ${status === 'done' ? 'btn-primary' : 'btn-outline'}" onclick="setEod('${dateStr}', ${cid}, 'done')">✓ Visited</button>
+          <button class="btn btn-sm ${status === 'missed' ? 'btn-danger' : 'btn-outline'}" onclick="setEod('${dateStr}', ${cid}, 'missed')">✗ Missed</button>
+          <button class="btn btn-sm btn-outline" onclick="setEod('${dateStr}', ${cid}, 'pending')">↺ Reset</button>
+        </div>
+      `;
+      container.appendChild(div);
+
+      const ptr = document.createElement("tr");
+      ptr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td><strong>${c.name}</strong></td>
+        <td>${c.area}</td>
+        <td>${c.time || "—"}</td>
+        <td>${maliText}</td>
+        <td><strong>${status === "done" ? "✓ Visited" : status === "missed" ? "✗ Missed" : "⏳ Pending"}</strong></td>
+      `;
+      printTbody.appendChild(ptr);
+    });
+
+    waLines.push(``, `Total Locations: ${slotIds.length}`, `Shaam ko EOD update zaroor karein.`);
+    document.getElementById("wa-preview").textContent = waLines.join("\n");
+    document.getElementById("stat-total").textContent = `${slotIds.length} / 6`;
+    document.getElementById("stat-done").textContent = doneCount;
+    document.getElementById("stat-missed").textContent = `${missedCount} Missed`;
+  }
+
+  function setEod(dateStr, cid, status) {
+    if (!state.eod[dateStr]) state.eod[dateStr] = {};
+    state.eod[dateStr][cid] = status;
+    saveState();
+    renderToday();
+  }
+
+  function toggleVisitMali(dateStr, cid, mid) {
+    if (!state.visitMali) state.visitMali = {};
+    if (!state.visitMali[dateStr]) state.visitMali[dateStr] = {};
+    if (!state.visitMali[dateStr][cid]) state.visitMali[dateStr][cid] = [];
+    const arr = state.visitMali[dateStr][cid];
+    const idx = arr.indexOf(mid);
+    if (idx >= 0) arr.splice(idx, 1);
+    else arr.push(mid);
+    saveState();
+    renderToday();
+  }
+
+  function assignAllMaliToday() {
+    const dateStr = document.getElementById("selected-date").value;
+    const mid = Number(document.getElementById("bulk-mali-select").value);
+    if (!mid) return;
+    const cycleDay = getCycleDay(dateStr);
+    const slotIds = state.schedule[cycleDay] || [];
+    if (!state.visitMali) state.visitMali = {};
+    if (!state.visitMali[dateStr]) state.visitMali[dateStr] = {};
+    slotIds.forEach(cid => {
+      state.visitMali[dateStr][cid] = [mid];
+    });
+    saveState();
+    renderToday();
+    showToast("All today's visits assigned!");
+  }
+
+  function clearAllMaliToday() {
+    const dateStr = document.getElementById("selected-date").value;
+    let changed = false;
+    if (state.visitMali && state.visitMali[dateStr]) {
+      delete state.visitMali[dateStr];
+      changed = true;
+    }
+    if (state.eod && state.eod[dateStr]) {
+      delete state.eod[dateStr];
+      changed = true;
+    }
+    if (changed) {
+      saveState();
+      renderToday();
+      showToast("Mali assignments & EOD status cleared for today.");
+    }
+  }
+
+  function copyWhatsAppReport() {
+    const text = document.getElementById("wa-preview").textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      showToast("Morning WhatsApp Report copied!");
+    });
+  }
+
+  // --- MONTHLY SCHEDULE ---
+  function renderMonthly() {
+    const grid = document.getElementById("month-grid");
+    grid.innerHTML = "";
+    const todayCycle = getCycleDay(new Date().toISOString().split("T")[0]);
+    const wdNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    for (let d = 1; d <= 31; d++) {
+      const slotIds = state.schedule[d] || [];
+      const card = document.createElement("div");
+      card.className = `day-card ${d === todayCycle ? "today" : ""}`;
+      let slotsHtml = "";
+      slotIds.forEach((cid, i) => {
+        const c = state.customers.find(x => x.id === cid);
+        if (!c) return;
+        slotsHtml += `
+          <li class="day-slot">
+            <span><strong>${i + 1}.</strong> ${c.name}</span>
+            <span class="badge badge-area" style="font-size:0.7rem;">${c.area}</span>
+          </li>`;
+      });
+      card.innerHTML = `
+        <div class="day-header">
+          <span>Day ${d} (${wdNames[d % 7]}) ${d === todayCycle ? "(Today)" : ""}</span>
+          <span style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:0.78rem; color:var(--muted);">${slotIds.length}/6</span>
+            <button class="btn btn-sm btn-outline no-print" style="padding:2px 7px; font-size:0.75rem;" onclick="openSchedModal(${d})">✏️</button>
+          </span>
+        </div>
+        <ul class="day-slots">${slotsHtml || '<li style="color:var(--muted); font-size:0.8rem;">No visits</li>'}</ul>
+      `;
+      grid.appendChild(card);
+    }
+  }
+
+  // --- CUSTOMERS ---
+  function renderCustomers() {
+    const q = (document.getElementById("search-customer").value || "").toLowerCase();
+    const tbody = document.getElementById("customers-tbody");
+    tbody.innerHTML = "";
+    state.customers
+      .filter(c => c.name.toLowerCase().includes(q) || c.area.toLowerCase().includes(q))
+      .forEach(c => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${c.name}</strong> ${c.mapLink ? `<a href="${c.mapLink}" target="_blank" class="badge no-print" style="background:#e8f5e9; color:#1b5e20; text-decoration:none; margin-left:4px;">📍 Map</a>` : ""}</td>
+          <td><span class="badge badge-area">${c.area}</span></td>
+          <td>${c.visits} / month</td>
+          <td>Rs ${(Number(c.charges) || 0).toLocaleString()}</td>
+          <td>${c.time || "—"}</td>
+          <td><span class="badge ${c.active ? 'badge-done' : 'badge-missed'}">${c.active ? 'Active' : 'Discontinued'}</span></td>
+          <td class="no-print">
+            <button class="btn btn-sm btn-outline" onclick="openEditModal(${c.id})">✏️ Edit</button>
+            <button class="btn btn-sm btn-outline" onclick="toggleCustomer(${c.id})">${c.active ? 'Pause' : 'Activate'}</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})">🗑️</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+  }
+
+  function addCustomer(e) {
+    e.preventDefault();
+    const name = document.getElementById("new-name").value.trim();
+    const areaSel = document.getElementById("new-area").value;
+    const area = areaSel === "Other" ? (document.getElementById("new-area-other").value.trim() || "Other") : areaSel;
+    const visits = parseInt(document.getElementById("new-visits").value, 10) || 4;
+    const charges = Number(document.getElementById("new-charges").value) || 0;
+    const time = document.getElementById("new-time").value.trim();
+    const mapLink = document.getElementById("new-map").value.trim();
+    const id = Date.now();
+    state.customers.push({ id, name, area, visits, charges, time, mapLink, active: true });
+    state.schedule = buildSmartSchedule(state.customers);
+    saveState();
+    e.target.reset();
+    renderCustomers();
+    showToast("Customer added & schedule updated!");
+  }
+
+  function toggleCustomer(id) {
+    const c = state.customers.find(x => x.id === id);
+    if (c) c.active = !c.active;
+    state.schedule = buildSmartSchedule(state.customers);
+    saveState();
+    renderCustomers();
+    showToast("Customer status updated!");
+  }
+
+  function openEditModal(id) {
+    const c = state.customers.find(x => x.id === id);
+    if (!c) return;
+    document.getElementById("edit-id").value = c.id;
+    document.getElementById("edit-name").value = c.name;
+    const editSel = document.getElementById("edit-area");
+    const editOther = document.getElementById("edit-area-other");
+    const isPreset = Array.from(editSel.options).some(o => o.value === c.area && o.value !== "Other");
+    if (isPreset) {
+      editSel.value = c.area;
+      editOther.style.display = "none";
+      editOther.value = "";
+    } else {
+      editSel.value = "Other";
+      editOther.style.display = "block";
+      editOther.value = c.area;
+    }
+    document.getElementById("edit-visits").value = c.visits;
+    document.getElementById("edit-charges").value = c.charges || 0;
+    document.getElementById("edit-time").value = c.time || "";
+    document.getElementById("edit-map").value = c.mapLink || "";
+    document.getElementById("edit-modal").classList.add("open");
+  }
+
+  function closeEditModal() {
+    document.getElementById("edit-modal").classList.remove("open");
+  }
+
+  // --- EDIT SCHEDULE DAY MODAL ---
+  function getSchedSlotOptions() {
+    return [`<option value="">— Empty Slot —</option>`]
+      .concat(state.customers.filter(c => c.active).map(c => `<option value="${c.id}">${c.name} (${c.area})</option>`))
+      .join("");
+  }
+
+  function addSchedSlotRow(selectedId = "") {
+    const container = document.getElementById("sched-modal-slots");
+    const sel = document.createElement("select");
+    sel.className = "sched-slot-select";
+    sel.innerHTML = getSchedSlotOptions();
+    sel.value = selectedId ? String(selectedId) : "";
+    container.appendChild(sel);
+  }
+
+  function openSchedModal(day) {
+    document.getElementById("sched-modal-day").value = day;
+    document.getElementById("sched-modal-day-label").textContent = `Day ${day}`;
+    const slotIds = state.schedule[day] || [];
+    const container = document.getElementById("sched-modal-slots");
+    container.innerHTML = "";
+    const totalRows = Math.max(6, slotIds.length);
+    for (let i = 0; i < totalRows; i++) {
+      addSchedSlotRow(slotIds[i] || "");
+    }
+    document.getElementById("sched-modal").classList.add("open");
+  }
+
+  function closeSchedModal() {
+    document.getElementById("sched-modal").classList.remove("open");
+  }
+
+  function saveSchedModal() {
+    const day = Number(document.getElementById("sched-modal-day").value);
+    const selects = document.querySelectorAll(".sched-slot-select");
+    const newIds = [];
+    selects.forEach(s => {
+      if (s.value) newIds.push(Number(s.value));
+    });
+    state.schedule[day] = newIds;
+    saveState();
+    closeSchedModal();
+    renderMonthly();
+    renderToday();
+    showToast(`Day ${day} schedule updated!`);
+  }
+
+  function editEodFromReport(dateStr) {
+    document.getElementById("selected-date").value = dateStr;
+    const todayBtn = document.querySelector(".nav-btn");
+    switchTab("today", todayBtn);
+  }
+
+  function saveCustomerModal() {
+    const id = Number(document.getElementById("edit-id").value);
+    const c = state.customers.find(x => x.id === id);
+    if (!c) return;
+    c.name = document.getElementById("edit-name").value.trim() || c.name;
+    const editSelVal = document.getElementById("edit-area").value;
+    c.area = editSelVal === "Other" ? (document.getElementById("edit-area-other").value.trim() || "Other") : editSelVal;
+    c.visits = Number(document.getElementById("edit-visits").value) || 4;
+    c.charges = Number(document.getElementById("edit-charges").value) || 0;
+    c.time = document.getElementById("edit-time").value.trim();
+    c.mapLink = document.getElementById("edit-map").value.trim();
+    state.schedule = buildSmartSchedule(state.customers);
+    saveState();
+    closeEditModal();
+    renderCustomers();
+    showToast("Customer updated!");
+  }
+
+  function deleteCustomer(id) {
+    if (!confirm("Delete this customer?")) return;
+    state.customers = state.customers.filter(x => x.id !== id);
+    state.schedule = buildSmartSchedule(state.customers);
+    saveState();
+    renderCustomers();
+    showToast("Customer deleted.");
+  }
+
+  // --- REPORTS & BACKUP ---
+  function renderReports() {
+    const tbody = document.getElementById("reports-tbody");
+    tbody.innerHTML = "";
+    const dates = Object.keys(state.eod).sort().reverse();
+    if (dates.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted); text-align:center;">Abhi tak koi EOD record save nahi hua.</td></tr>`;
+      return;
+    }
+    dates.forEach(dateStr => {
+      const cycleDay = getCycleDay(dateStr);
+      const total = (state.schedule[cycleDay] || []).length;
+      const eodDay = state.eod[dateStr];
+      let done = 0, missed = 0;
+      Object.values(eodDay).forEach(v => {
+        if (v === "done") done++;
+        if (v === "missed") missed++;
+      });
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${dateStr}</strong></td>
+        <td>Day ${cycleDay}</td>
+        <td>${total}</td>
+        <td style="color:var(--primary); font-weight:700;">${done}</td>
+        <td style="color:var(--danger); font-weight:700;">${missed}</td>
+        <td><strong>${pct}%</strong></td>
+        <td class="no-print"><button class="btn btn-sm btn-outline" onclick="editEodFromReport('${dateStr}')">✏️ Edit</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `royal-plantation-backup-${new Date().toISOString().split("T")[0]}.json`;
+    a.click();
+  }
+
+  function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        state = JSON.parse(ev.target.result);
+        saveState();
+        renderToday();
+        showToast("Backup restored!");
+      } catch (err) {
+        alert("Invalid backup file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function resetToDefault() {
+    if (!confirm("Reset all data to default?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = loadState();
+    renderToday();
+    renderReports();
+    showToast("Reset complete.");
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => { t.style.display = "none"; }, 2600);
+  }
+
+  // --- SALE & EXPENSE ---
+  function renderFinance() {
+    const finDate = document.getElementById("fin-date");
+    if (!finDate.value) finDate.value = new Date().toISOString().split("T")[0];
+    if (!state.finance) state.finance = [];
+
+    const tbody = document.getElementById("finance-tbody");
+    tbody.innerHTML = "";
+    let totalSale = 0, totalExp = 0;
+
+    [...state.finance].sort((a, b) => b.date.localeCompare(a.date)).forEach(item => {
+      totalSale += Number(item.sale) || 0;
+      totalExp += Number(item.expense) || 0;
+      const net = (Number(item.sale) || 0) - (Number(item.expense) || 0);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${item.date}</strong></td>
+        <td>${item.detail}</td>
+        <td style="color:var(--primary); font-weight:600;">Rs ${item.sale}</td>
+        <td style="color:var(--danger); font-weight:600;">Rs ${item.expense}</td>
+        <td style="font-weight:700; color:${net >= 0 ? 'var(--primary)' : 'var(--danger)'};">Rs ${net}</td>
+        <td>${item.advance || "—"}</td>
+        <td class="no-print"><button class="btn btn-sm btn-danger" onclick="deleteFinance(${item.id})">Delete</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    if (state.finance.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted); text-align:center;">Abhi tak koi sale/expense entry nahi hai.</td></tr>`;
+    }
+
+    document.getElementById("fin-total-sale").textContent = `Rs ${totalSale.toLocaleString()}`;
+    document.getElementById("fin-total-exp").textContent = `Rs ${totalExp.toLocaleString()}`;
+    const netAll = totalSale - totalExp;
+    const netEl = document.getElementById("fin-net");
+    netEl.textContent = `Rs ${netAll.toLocaleString()}`;
+    netEl.style.color = netAll >= 0 ? "var(--primary)" : "var(--danger)";
+  }
+
+  function addFinanceEntry(e) {
+    e.preventDefault();
+    if (!state.finance) state.finance = [];
+    const type = document.getElementById("fin-type").value;
+    const amount = Number(document.getElementById("fin-amount").value) || 0;
+    state.finance.push({
+      id: Date.now(),
+      date: document.getElementById("fin-date").value,
+      detail: document.getElementById("fin-detail").value.trim(),
+      sale: type === "sale" ? amount : 0,
+      expense: type === "expense" ? amount : 0,
+      advance: document.getElementById("fin-adv").value.trim()
+    });
+    saveState();
+    e.target.reset();
+    document.getElementById("fin-date").value = new Date().toISOString().split("T")[0];
+    renderFinance();
+    showToast("Sale & Expense entry saved!");
+  }
+
+  function deleteFinance(id) {
+    state.finance = (state.finance || []).filter(x => x.id !== id);
+    saveState();
+    renderFinance();
+    showToast("Entry deleted.");
+  }
+
+  // --- EXCEL (CSV) EXPORTS ---
+  function downloadCSV(filename, rows) {
+    const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    showToast("Excel (CSV) exported!");
+  }
+
+  function exportScheduleCSV() {
+    const rows = [["Day", "Slot", "Customer", "Area", "Preferred Time"]];
+    for (let d = 1; d <= 31; d++) {
+      (state.schedule[d] || []).forEach((cid, i) => {
+        const c = state.customers.find(x => x.id === cid);
+        if (c) rows.push([`Day ${d}`, i + 1, c.name, c.area, c.time || ""]);
+      });
+    }
+    downloadCSV("monthly-schedule.csv", rows);
+  }
+
+  function exportCustomersCSV() {
+    const rows = [["Customer", "Area", "Monthly Visits", "Preferred Time", "Status"]];
+    state.customers.forEach(c => rows.push([c.name, c.area, c.visits, c.time || "", c.active ? "Active" : "Discontinued"]));
+    downloadCSV("customers-list.csv", rows);
+  }
+
+  function exportFinanceCSV() {
+    const rows = [["Date", "Expense Detail", "Daily Sale", "Daily Expense", "Net Total", "Advance & Others"]];
+    (state.finance || []).forEach(f => {
+      rows.push([f.date, f.detail, f.sale, f.expense, (f.sale || 0) - (f.expense || 0), f.advance || ""]);
+    });
+    downloadCSV("daily-sale-expense.csv", rows);
+  }
+
+  // --- MALI & STAFF ---
+  function ensureStaffState() {
+    if (!state.staff) {
+      state.staff = [
+        { id: 1, name: "Manoo", salary: 40000 },
+        { id: 2, name: "Shafiq", salary: 30000 },
+        { id: 3, name: "Sanwal", salary: 30000 },
+        { id: 4, name: "Basharat", salary: 35000 },
+        { id: 5, name: "Nadeem", salary: 25000 },
+        { id: 6, name: "Farhan", salary: 25000 },
+        { id: 7, name: "Baba", salary: 24000 }
+      ];
+    }
+    if (!state.attendance) state.attendance = {};
+  }
+
+  function renderStaff() {
+    ensureStaffState();
+    const dateInput = document.getElementById("staff-date");
+    if (!dateInput.value) dateInput.value = new Date().toISOString().split("T")[0];
+    const dateStr = dateInput.value;
+    const dayAtt = state.attendance[dateStr] || {};
+
+    const dailyTbody = document.getElementById("staff-daily-tbody");
+    dailyTbody.innerHTML = "";
+    state.staff.forEach(s => {
+      const rec = dayAtt[s.id] || { status: "", advance: 0 };
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${s.name}</strong></td>
+        <td>Rs ${Number(s.salary).toLocaleString()}</td>
+        <td>
+          <button class="btn btn-sm ${rec.status === 'present' ? 'btn-primary' : 'btn-outline'}" onclick="setStaffAtt('${dateStr}', ${s.id}, 'present')">✓ Present</button>
+          <button class="btn btn-sm ${rec.status === 'off' ? 'btn-danger' : 'btn-outline'}" onclick="setStaffAtt('${dateStr}', ${s.id}, 'off')">✗ Off</button>
+        </td>
+        <td>
+          <input type="number" min="0" value="${rec.advance || ''}" placeholder="0" style="width:110px;" onchange="setStaffAdv('${dateStr}', ${s.id}, this.value)" />
+        </td>
+      `;
+      dailyTbody.appendChild(tr);
+    });
+
+    // Summary across all recorded dates
+    const sumTbody = document.getElementById("staff-summary-tbody");
+    sumTbody.innerHTML = "";
+    state.staff.forEach(s => {
+      let present = 0, off = 0, totalAdv = 0;
+      Object.values(state.attendance).forEach(dObj => {
+        const r = dObj[s.id];
+        if (r) {
+          if (r.status === "present") present++;
+          if (r.status === "off") off++;
+          totalAdv += Number(r.advance) || 0;
+        }
+      });
+      const remaining = (Number(s.salary) || 0) - totalAdv;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${s.name}</strong></td>
+        <td>Rs ${Number(s.salary).toLocaleString()}</td>
+        <td style="color:var(--primary); font-weight:700;">${present}</td>
+        <td style="color:var(--danger); font-weight:700;">${off}</td>
+        <td>Rs ${totalAdv.toLocaleString()}</td>
+        <td style="font-weight:700; color:${remaining >= 0 ? 'var(--primary)' : 'var(--danger)'};">Rs ${remaining.toLocaleString()}</td>
+      `;
+      sumTbody.appendChild(tr);
+    });
+  }
+
+  function setStaffAtt(dateStr, sid, status) {
+    ensureStaffState();
+    if (!state.attendance[dateStr]) state.attendance[dateStr] = {};
+    if (!state.attendance[dateStr][sid]) state.attendance[dateStr][sid] = { status: "", advance: 0 };
+    state.attendance[dateStr][sid].status = status;
+    saveState();
+    renderStaff();
+  }
+
+  function setStaffAdv(dateStr, sid, val) {
+    ensureStaffState();
+    if (!state.attendance[dateStr]) state.attendance[dateStr] = {};
+    if (!state.attendance[dateStr][sid]) state.attendance[dateStr][sid] = { status: "", advance: 0 };
+    state.attendance[dateStr][sid].advance = Number(val) || 0;
+    saveState();
+    renderStaff();
+    showToast("Advance updated!");
+  }
+
+  function addStaffMember(e) {
+    e.preventDefault();
+    ensureStaffState();
+    state.staff.push({
+      id: Date.now(),
+      name: document.getElementById("new-staff-name").value.trim(),
+      salary: Number(document.getElementById("new-staff-salary").value) || 0
+    });
+    saveState();
+    e.target.reset();
+    renderStaff();
+    showToast("Staff member added!");
+  }
+
+  function exportStaffCSV() {
+    ensureStaffState();
+    const rows = [["Name", "Monthly Salary", "Present Days", "Off Days", "Total Advance", "Remaining Payable"]];
+    state.staff.forEach(s => {
+      let present = 0, off = 0, totalAdv = 0;
+      Object.values(state.attendance).forEach(dObj => {
+        const r = dObj[s.id];
+        if (r) {
+          if (r.status === "present") present++;
+          if (r.status === "off") off++;
+          totalAdv += Number(r.advance) || 0;
+        }
+      });
+      rows.push([s.name, s.salary, present, off, totalAdv, (Number(s.salary) || 0) - totalAdv]);
+    });
+    downloadCSV("mali-staff-salary.csv", rows);
+  }
+
+  // --- CLIENT INVOICE ---
+  function renderInvoice() {
+    const sel = document.getElementById("inv-customer");
+    const prevVal = sel.value;
+    sel.innerHTML = state.customers.map(c => `<option value="${c.id}">${c.name} (${c.area})</option>`).join("");
+    if (prevVal && state.customers.some(c => String(c.id) === prevVal)) sel.value = prevVal;
+
+    const monthInput = document.getElementById("inv-month");
+    if (!monthInput.value) monthInput.value = new Date().toISOString().slice(0, 7);
+
+    const cid = Number(sel.value);
+    const cust = state.customers.find(c => c.id === cid);
+    if (!cust) return;
+
+    document.getElementById("inv-month-label").textContent = monthInput.value;
+    document.getElementById("inv-client-name").textContent = cust.name;
+    document.getElementById("inv-client-area").textContent = `${cust.area} • Scheduled: ${cust.visits} visits/month`;
+    document.getElementById("inv-amount").value = cust.charges || 0;
+
+    const tbody = document.getElementById("inv-visits-tbody");
+    tbody.innerHTML = "";
+    const monthPrefix = monthInput.value;
+    const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    let count = 0;
+
+    // Fetch all EOD visit records for this customer & month
+    Object.keys(state.eod || {}).sort().forEach(dateStr => {
+      if (!dateStr.startsWith(monthPrefix)) return;
+      const eodStatus = state.eod[dateStr][cid];
+      if (!eodStatus) return;
+
+      count++;
+      const dayName = dayNames[new Date(dateStr + "T00:00:00").getDay()];
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${count}</td>
+        <td><input type="date" value="${dateStr}" style="border:none; background:transparent; padding:2px;" /></td>
+        <td>${dayName}</td>
+        <td>
+          <select style="padding:4px 8px;">
+            <option value="done" ${eodStatus === 'done' ? 'selected' : ''}>✓ Visited</option>
+            <option value="missed" ${eodStatus === 'missed' ? 'selected' : ''}>✗ Missed</option>
+            <option value="pending" ${eodStatus === 'pending' ? 'selected' : ''}>⏳ Pending</option>
+          </select>
+        </td>
+        <td><input type="text" placeholder="Add note..." style="width:100%; border:none; border-bottom:1px dashed var(--border); padding:2px;" /></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    if (count === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted); text-align:center;">Is month mein abhi tak koi EOD Visited record nahi hai.</td></tr>`;
+    }
+
+    document.getElementById("inv-visit-count").textContent = count;
+    updateInvoiceTotal();
+  }
+
+  function updateInvoiceTotal() {
+    const amt = Number(document.getElementById("inv-amount").value) || 0;
+    const ext = Number(document.getElementById("inv-extra").value) || 0;
+    document.getElementById("inv-total").textContent = (amt + ext).toLocaleString();
+  }
+
+  // Init
+  renderToday();
+</script>
+</body>
+</html>
