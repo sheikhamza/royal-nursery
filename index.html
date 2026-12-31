@@ -853,6 +853,7 @@
   ];
 
   const STORAGE_KEY = "royal_plantation_v1";
+  const FIREBASE_URL = "https://royal-plantation-db-default-rtdb.firebaseio.com/plantation_data.json";
 
   let state = loadState();
 
@@ -884,6 +885,32 @@
 
   function saveState(s = state) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    fetch(FIREBASE_URL, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(s)
+    }).catch(() => {});
+  }
+
+  async function syncFromCloud() {
+    try {
+      const res = await fetch(FIREBASE_URL);
+      if (!res.ok) return;
+      const cloudData = await res.json();
+      if (cloudData && cloudData.customers) {
+        state = cloudData;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderToday();
+        if (document.getElementById("tab-monthly").classList.contains("active")) renderMonthly();
+        if (document.getElementById("tab-customers").classList.contains("active")) renderCustomers();
+        if (document.getElementById("tab-finance").classList.contains("active")) renderFinance();
+        if (document.getElementById("tab-staff").classList.contains("active")) renderStaff();
+        if (document.getElementById("tab-invoice").classList.contains("active")) renderInvoice();
+        if (document.getElementById("tab-reports").classList.contains("active")) renderReports();
+      } else {
+        saveState(state);
+      }
+    } catch (e) {}
   }
 
   // Farhan's 7-day weekly schedule (Mon-Sun) mapped across 31 days
@@ -1661,6 +1688,8 @@
 
   // Init
   renderToday();
+  syncFromCloud();
+  setInterval(syncFromCloud, 15000);
 </script>
 </body>
 </html>
