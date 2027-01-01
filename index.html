@@ -1004,6 +1004,8 @@
 
   function renderToday() {
     ensureStaffState();
+    if (!state.eod) state.eod = {};
+    if (!state.visitMali) state.visitMali = {};
     const dateInput = document.getElementById("selected-date");
     if (!dateInput.value) {
       const now = new Date();
