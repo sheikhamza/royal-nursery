@@ -486,7 +486,8 @@
           <option value="Gulshan">Gulshan</option>
           <option value="FB Area">FB Area</option>
           <option value="Shahreh Faisal">Shahreh Faisal</option>
-          <option value="DHA / Clifton">DHA / Clifton</option>
+          <option value="DHA">DHA</option>
+          <option value="2 Talwar">2 Talwar</option>
           <option value="Korangi">Korangi</option>
           <option value="Other">Other (Custom)</option>
         </select>
@@ -859,11 +860,11 @@
     { id: 13, name: "Spring Tipu Sultan", area: "Shahreh Faisal", visits: 12, charges: 12000, time: "6 to 8", active: true },
     { id: 14, name: "Espresso", area: "Shahreh Faisal", visits: 12, charges: 24000, time: "6 to 9", active: true },
     { id: 15, name: "Sugar Late Tipu", area: "Shahreh Faisal", visits: 12, charges: 8000, time: "9 to 10", active: true },
-    { id: 16, name: "Sugar Late DHA", area: "DHA / Clifton", visits: 8, charges: 8000, time: "10 to 11", mapLink: "https://maps.app.goo.gl/xzUQmNAavtxeQP2J8?g_st=ac", active: true },
-    { id: 17, name: "Espresso Head Office", area: "DHA / Clifton", visits: 8, charges: 0, time: "3 to 4", mapLink: "https://maps.app.goo.gl/6Am1VqLNQwCkUWJQA?g_st=ac", active: true },
-    { id: 18, name: "Spring Bukhari", area: "DHA / Clifton", visits: 12, charges: 30000, time: "9 to 10", mapLink: "https://maps.app.goo.gl/1Lfn8byXnK2hv2Ex9", active: true },
-    { id: 19, name: "Spring Emaar", area: "DHA / Clifton", visits: 4, charges: 10000, time: "11 to 12", active: true },
-    { id: 20, name: "DIG House", area: "DHA / Clifton", visits: 8, charges: 10000, time: "1 to 2", mapLink: "https://maps.app.goo.gl/sav4UtBNLPF74D56A", active: true },
+    { id: 16, name: "Sugar Late DHA", area: "DHA", visits: 8, charges: 8000, time: "10 to 11", mapLink: "https://maps.app.goo.gl/xzUQmNAavtxeQP2J8?g_st=ac", active: true },
+    { id: 17, name: "Espresso Head Office", area: "DHA", visits: 8, charges: 0, time: "3 to 4", mapLink: "https://maps.app.goo.gl/6Am1VqLNQwCkUWJQA?g_st=ac", active: true },
+    { id: 18, name: "Spring Bukhari", area: "DHA", visits: 12, charges: 30000, time: "9 to 10", mapLink: "https://maps.app.goo.gl/1Lfn8byXnK2hv2Ex9", active: true },
+    { id: 19, name: "Spring Emaar", area: "DHA", visits: 4, charges: 10000, time: "11 to 12", active: true },
+    { id: 20, name: "DIG House", area: "2 Talwar", visits: 8, charges: 10000, time: "1 to 2", mapLink: "https://maps.app.goo.gl/sav4UtBNLPF74D56A", active: true },
     { id: 21, name: "EOBI Korangi", area: "Korangi", visits: 8, charges: 10000, time: "12 to 1", mapLink: "https://maps.app.goo.gl/w3CbVXbYqgR39guy7", active: true }
   ];
 
@@ -872,7 +873,7 @@
     "North Nazimabad", "Nazimabad", "Naya Nazimabad", "North Karachi",
     "Gulshan", "FB Area",
     "Shahreh Faisal",
-    "DHA / Clifton", "Korangi", "Other"
+    "DHA", "2 Talwar", "Korangi", "Other"
   ];
 
   // Farhan's 7-day weekly schedule (Mon-Sun) mapped across 31 days
@@ -1242,7 +1243,6 @@
     const mapLink = document.getElementById("new-map").value.trim();
     const id = Date.now();
     state.customers.push({ id, name, area, visits, charges, time, mapLink, active: true });
-    state.schedule = buildSmartSchedule(state.customers);
     saveState();
     e.target.reset();
     renderCustomers();
@@ -1252,7 +1252,6 @@
   function toggleCustomer(id) {
     const c = state.customers.find(x => x.id === id);
     if (c) c.active = !c.active;
-    state.schedule = buildSmartSchedule(state.customers);
     saveState();
     renderCustomers();
     showToast("Customer status updated!");
@@ -1351,7 +1350,6 @@
     c.charges = Number(document.getElementById("edit-charges").value) || 0;
     c.time = document.getElementById("edit-time").value.trim();
     c.mapLink = document.getElementById("edit-map").value.trim();
-    state.schedule = buildSmartSchedule(state.customers);
     saveState();
     closeEditModal();
     renderCustomers();
