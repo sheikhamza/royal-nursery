@@ -859,12 +859,12 @@
     { id: 13, name: "Spring Tipu Sultan", area: "Shahreh Faisal", visits: 12, charges: 12000, time: "6 to 8", active: true },
     { id: 14, name: "Espresso", area: "Shahreh Faisal", visits: 12, charges: 24000, time: "6 to 9", active: true },
     { id: 15, name: "Sugar Late Tipu", area: "Shahreh Faisal", visits: 12, charges: 8000, time: "9 to 10", active: true },
-    { id: 16, name: "Sugar Late DHA", area: "DHA / Clifton", visits: 8, charges: 8000, time: "9 to 10", active: true },
-    { id: 17, name: "Espresso Head Office", area: "DHA / Clifton", visits: 8, charges: 0, time: "4 to 6", active: true },
-    { id: 18, name: "Spring Bukhari", area: "DHA / Clifton", visits: 12, charges: 30000, time: "6 to 9", active: true },
+    { id: 16, name: "Sugar Late DHA", area: "DHA / Clifton", visits: 8, charges: 8000, time: "10 to 11", mapLink: "https://maps.app.goo.gl/xzUQmNAavtxeQP2J8?g_st=ac", active: true },
+    { id: 17, name: "Espresso Head Office", area: "DHA / Clifton", visits: 8, charges: 0, time: "3 to 4", mapLink: "https://maps.app.goo.gl/6Am1VqLNQwCkUWJQA?g_st=ac", active: true },
+    { id: 18, name: "Spring Bukhari", area: "DHA / Clifton", visits: 12, charges: 30000, time: "9 to 10", mapLink: "https://maps.app.goo.gl/1Lfn8byXnK2hv2Ex9", active: true },
     { id: 19, name: "Spring Emaar", area: "DHA / Clifton", visits: 4, charges: 10000, time: "11 to 12", active: true },
-    { id: 20, name: "DIG House", area: "DHA / Clifton", visits: 8, charges: 10000, time: "2 to 4", active: true },
-    { id: 21, name: "EOBI Korangi", area: "Korangi", visits: 8, charges: 10000, time: "12 to 1", active: true }
+    { id: 20, name: "DIG House", area: "DHA / Clifton", visits: 8, charges: 10000, time: "1 to 2", mapLink: "https://maps.app.goo.gl/sav4UtBNLPF74D56A", active: true },
+    { id: 21, name: "EOBI Korangi", area: "Korangi", visits: 8, charges: 10000, time: "12 to 1", mapLink: "https://maps.app.goo.gl/w3CbVXbYqgR39guy7", active: true }
   ];
 
   // Zone clustering order so nearby areas fall on the same days
@@ -890,6 +890,8 @@
   const FIREBASE_URL = "https://royal-plantation-db-default-rtdb.firebaseio.com/plantation_data.json";
 
   let state = loadState();
+  let isSaving = false;
+  let lastLocalSaveTime = 0;
 
   function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -917,16 +919,23 @@
     return initial;
   }
 
-  function saveState(s = state) {
+  async function saveState(s = state) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-    fetch(FIREBASE_URL, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(s)
-    }).catch(() => {});
+    isSaving = true;
+    lastLocalSaveTime = Date.now();
+    try {
+      await fetch(FIREBASE_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(s)
+      });
+    } catch (e) {} finally {
+      isSaving = false;
+    }
   }
 
   async function syncFromCloud(manual = false) {
+    if (!manual && (isSaving || Date.now() - lastLocalSaveTime < 5000)) return;
     try {
       const res = await fetch(FIREBASE_URL + "?t=" + Date.now(), { cache: "no-store" });
       if (!res.ok) return;
