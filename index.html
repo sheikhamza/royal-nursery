@@ -301,6 +301,14 @@
       body { background: #fff; }
       header, .nav-tabs, .btn, form, #search-customer, .toast, .no-print, .modal-backdrop, .no-print-cards { display: none !important; }
       .print-only { display: block !important; }
+      span.print-only { display: inline !important; }
+      body.print-staff-daily #staff-monthly-card,
+      body.print-staff-daily #staff-add-card,
+      body.print-staff-monthly #staff-daily-card,
+      body.print-staff-monthly #staff-add-card { display: none !important; }
+      body.print-staff-daily #staff-daily-card > .card-header,
+      body.print-staff-monthly #staff-monthly-card > .card-header { display: none !important; }
+      .clickable-stat { text-decoration: none !important; border: none !important; padding: 0 !important; }
       main { max-width: 100%; margin: 0; padding: 0; }
       .card { box-shadow: none; border: none; padding: 0; }
       .month-grid {
@@ -678,7 +686,11 @@
 
   <!-- TAB 5: MALI & STAFF ATTENDANCE -->
   <section id="tab-staff" class="tab-panel">
-    <div class="card">
+    <div id="staff-daily-card" class="card">
+      <div class="print-only" style="margin-bottom:14px; border-bottom:2px solid var(--primary); padding-bottom:8px;">
+        <h2 style="color:var(--primary); margin:0;">🌿 Royal Plantation — Daily Attendance</h2>
+        <div id="staff-daily-print-date" style="font-size:0.9rem; color:var(--muted); margin-top:2px;"></div>
+      </div>
       <div class="card-header">
         <div>
           <div class="card-title">Daily Mali / Staff Attendance &amp; Advance</div>
@@ -686,8 +698,7 @@
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <input type="date" id="staff-date" onchange="renderStaff()" />
-          <button class="btn btn-outline" onclick="exportStaffCSV()">📥 Export Excel (CSV)</button>
-          <button class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
+          <button class="btn btn-outline" onclick="printStaffSection('daily')">🖨️ Print Daily Attendance</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -695,7 +706,6 @@
           <thead>
             <tr>
               <th>Staff / Mali Name</th>
-              <th>Monthly Salary</th>
               <th>Today's Attendance</th>
               <th>Advance Today (Rs)</th>
             </tr>
@@ -706,9 +716,17 @@
       </div>
     </div>
 
-    <div class="card">
+    <div id="staff-monthly-card" class="card">
+      <div class="print-only" style="margin-bottom:14px; border-bottom:2px solid var(--primary); padding-bottom:8px;">
+        <h2 style="color:var(--primary); margin:0;">🌿 Royal Plantation — Monthly Salary &amp; Attendance Summary</h2>
+        <div id="staff-monthly-print-date" style="font-size:0.9rem; color:var(--muted); margin-top:2px;"></div>
+      </div>
       <div class="card-header">
         <div class="card-title">Monthly Salary &amp; Attendance Summary</div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="exportStaffCSV()">📥 Export Excel (CSV)</button>
+          <button class="btn btn-outline" onclick="printStaffSection('monthly')">🖨️ Print Monthly Summary</button>
+        </div>
       </div>
       <div class="table-wrap">
         <table>
@@ -729,7 +747,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div id="staff-add-card" class="card no-print">
       <div class="card-header">
         <div class="card-title">Add New Mali / Staff Member</div>
       </div>
@@ -1947,33 +1965,57 @@
     if (!state.attendance) state.attendance = {};
   }
 
+  function printStaffSection(mode) {
+    renderStaff();
+    document.body.classList.remove("print-staff-daily", "print-staff-monthly");
+    document.body.classList.add(mode === "daily" ? "print-staff-daily" : "print-staff-monthly");
+    const cleanup = () => {
+      document.body.classList.remove("print-staff-daily", "print-staff-monthly");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+  }
+
   function renderStaff() {
     ensureStaffState();
     const dateInput = document.getElementById("staff-date");
     if (!dateInput.value) dateInput.value = getLocalDateStr();
     const dateStr = dateInput.value;
     const dayAtt = ensureDayObject(state.attendance, dateStr);
+    const dailyPrintEl = document.getElementById("staff-daily-print-date");
+    if (dailyPrintEl) dailyPrintEl.textContent = `Date: ${formatDisplayDate(dateStr)}`;
+    const monthlyPrintEl = document.getElementById("staff-monthly-print-date");
+    if (monthlyPrintEl) monthlyPrintEl.textContent = `Printed on: ${formatDisplayDate(getLocalDateStr())}`;
 
     const dailyTbody = document.getElementById("staff-daily-tbody");
     const dailyTfoot = document.getElementById("staff-daily-tfoot");
     dailyTbody.innerHTML = "";
-    let dailySalaryTotal = 0, dailyPresent = 0, dailyOff = 0, dailyAdvTotal = 0;
+    let dailyPresent = 0, dailyOff = 0, dailyAdvTotal = 0;
     state.staff.forEach(s => {
       const rec = dayAtt[s.id] || { status: "", advance: 0 };
-      dailySalaryTotal += Number(s.salary) || 0;
+      const advAmt = Number(rec.advance) || 0;
       if (rec.status === "present") dailyPresent++;
       if (rec.status === "off") dailyOff++;
-      dailyAdvTotal += Number(rec.advance) || 0;
+      dailyAdvTotal += advAmt;
+      const statusPrintHtml = rec.status === "present"
+        ? `<strong style="color:var(--primary);">✓ Present</strong>`
+        : rec.status === "off"
+          ? `<strong style="color:var(--danger);">✗ Off</strong>`
+          : `<span style="color:var(--muted);">— Not Marked</span>`;
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><strong>${s.name}</strong></td>
-        <td>Rs ${Number(s.salary).toLocaleString()}</td>
         <td>
-          <button class="btn btn-sm ${rec.status === 'present' ? 'btn-primary' : 'btn-outline'}" onclick="setStaffAtt('${dateStr}', ${s.id}, 'present')">✓ Present</button>
-          <button class="btn btn-sm ${rec.status === 'off' ? 'btn-danger' : 'btn-outline'}" onclick="setStaffAtt('${dateStr}', ${s.id}, 'off')">✗ Off</button>
+          <span class="no-print">
+            <button class="btn btn-sm ${rec.status === 'present' ? 'btn-primary' : 'btn-outline'}" onclick="setStaffAtt('${dateStr}', ${s.id}, 'present')">✓ Present</button>
+            <button class="btn btn-sm ${rec.status === 'off' ? 'btn-danger' : 'btn-outline'}" onclick="setStaffAtt('${dateStr}', ${s.id}, 'off')">✗ Off</button>
+          </span>
+          <span class="print-only">${statusPrintHtml}</span>
         </td>
         <td>
-          <input type="number" min="0" value="${rec.advance || ''}" placeholder="0" style="width:110px;" onchange="setStaffAdv('${dateStr}', ${s.id}, this.value)" />
+          <input class="no-print" type="number" min="0" value="${rec.advance || ''}" placeholder="0" style="width:110px;" onchange="setStaffAdv('${dateStr}', ${s.id}, this.value)" />
+          <span class="print-only" style="font-weight:600;">${advAmt > 0 ? 'Rs ' + advAmt.toLocaleString() : '—'}</span>
         </td>
       `;
       dailyTbody.appendChild(tr);
@@ -1982,7 +2024,6 @@
       dailyTfoot.innerHTML = `
         <tr>
           <td>Total: ${state.staff.length} Mali</td>
-          <td>Rs ${dailySalaryTotal.toLocaleString()}</td>
           <td style="font-size:0.84rem;"><span style="color:var(--primary);">${dailyPresent} Present</span> • <span style="color:var(--danger);">${dailyOff} Off</span></td>
           <td style="color:#1d4ed8;">Rs ${dailyAdvTotal.toLocaleString()}</td>
         </tr>
