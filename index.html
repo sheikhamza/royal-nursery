@@ -169,6 +169,9 @@
     .badge-done { background: var(--primary-light); color: var(--primary); }
     .badge-missed { background: var(--danger-light); color: var(--danger); }
     .badge-pending { background: var(--warning-light); color: var(--warning); }
+    .badge-not_counted { background: #f3e8ff; color: #7e22ce; }
+    .btn-not-counted { background: #f3e8ff; color: #7e22ce; border-color: #d8b4fe; }
+    .btn-not-counted:hover { background: #e9d5ff; }
 
     /* Today's Visit Cards */
     .visit-list {
@@ -188,6 +191,7 @@
     }
     .visit-item.done { border-left: 4px solid var(--primary); background: #f4fbf7; }
     .visit-item.missed { border-left: 4px solid var(--danger); background: #fef6f6; }
+    .visit-item.not_counted { border-left: 4px solid #7e22ce; background: #faf5ff; }
     .visit-item.pending { border-left: 4px solid var(--warning); }
 
     .visit-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -258,6 +262,11 @@
       background: #1f7a4c;
       color: #ffffff;
       border-color: #165e3a;
+    }
+    .visit-count-pill.is-not-counted {
+      background: #f3e8ff;
+      color: #7e22ce;
+      border-color: #d8b4fe;
     }
 
     /* WhatsApp Box */
@@ -1092,7 +1101,7 @@
     document.getElementById("stat-cycle-day").textContent = `Monthly Cycle Day ${cycleDay} of 31`;
     document.getElementById("stat-customers").textContent = state.customers.filter(c => c.active).length;
 
-    let doneCount = 0, missedCount = 0;
+    let doneCount = 0, missedCount = 0, notCountedCount = 0;
     const container = document.getElementById("today-visits");
     container.innerHTML = "";
     const printTbody = document.getElementById("today-print-tbody");
@@ -1111,6 +1120,7 @@
       const status = eodDay[cid] || "pending";
       if (status === "done") doneCount++;
       if (status === "missed") missedCount++;
+      if (status === "not_counted") notCountedCount++;
 
       const assignedIds = maliDay[cid] || [];
       const assignedNames = assignedIds.map(mid => {
@@ -1144,13 +1154,14 @@
               ${c.mapLink ? `<a href="${c.mapLink}" target="_blank" class="badge no-print" style="background:#e8f5e9; color:#1b5e20; text-decoration:none;">📍 Map</a>` : ""}
             </div>
           </div>
-          <span class="badge badge-${status}">${status === "done" ? "✓ Visited" : status === "missed" ? "✗ Missed" : "⏳ Pending"}</span>
+          <span class="badge badge-${status}">${status === "done" ? "✓ Visited" : status === "missed" ? "✗ Missed" : status === "not_counted" ? "⊘ Not Counted" : "⏳ Pending"}</span>
         </div>
         <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;" class="no-print">
           👷 Assign Mali: <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">${maliPills}</div>
         </div>
         <div class="visit-actions no-print">
           <button class="btn btn-sm ${status === 'done' ? 'btn-primary' : 'btn-outline'}" onclick="setEod('${dateStr}', ${cid}, 'done')">✓ Visited</button>
+          <button class="btn btn-sm ${status === 'not_counted' ? 'btn-not-counted' : 'btn-outline'}" onclick="setEod('${dateStr}', ${cid}, 'not_counted')">⊘ Not Counted</button>
           <button class="btn btn-sm ${status === 'missed' ? 'btn-danger' : 'btn-outline'}" onclick="setEod('${dateStr}', ${cid}, 'missed')">✗ Missed</button>
           <button class="btn btn-sm btn-outline" onclick="setEod('${dateStr}', ${cid}, 'pending')">↺ Reset</button>
         </div>
@@ -1164,7 +1175,7 @@
         <td>${c.area}</td>
         <td>${c.time || "—"}</td>
         <td>${maliText}</td>
-        <td><strong>${status === "done" ? "✓ Visited" : status === "missed" ? "✗ Missed" : "⏳ Pending"}</strong></td>
+        <td><strong>${status === "done" ? "✓ Visited" : status === "missed" ? "✗ Missed" : status === "not_counted" ? "⊘ Not Counted" : "⏳ Pending"}</strong></td>
       `;
       printTbody.appendChild(ptr);
     });
@@ -1173,7 +1184,7 @@
     document.getElementById("wa-preview").textContent = waLines.join("\n");
     document.getElementById("stat-total").textContent = `${slotIds.length} / 6`;
     document.getElementById("stat-done").textContent = doneCount;
-    document.getElementById("stat-missed").textContent = `${missedCount} Missed`;
+    document.getElementById("stat-missed").textContent = `${missedCount} Missed` + (notCountedCount > 0 ? ` • ${notCountedCount} Not Counted` : "");
   }
 
   function setEod(dateStr, cid, status) {
@@ -1257,15 +1268,23 @@
       slotIds.forEach((cid, i) => {
         const c = state.customers.find(x => x.id === cid);
         if (!c) return;
-        visitSeq[c.id] = (visitSeq[c.id] || 0) + 1;
-        const seqNum = visitSeq[c.id];
         const target = Number(c.visits) || 0;
-        const isDayDone = eodDay[c.id] === "done";
+        const dayStatus = eodDay[c.id];
+        const isNotCounted = dayStatus === "not_counted";
+        const isDayDone = dayStatus === "done";
+        let pillHtml = "";
+        if (isNotCounted) {
+          pillHtml = `<span class="visit-count-pill is-not-counted" title="Visited but NOT counted (short/quick visit)">No Count</span>`;
+        } else {
+          visitSeq[c.id] = (visitSeq[c.id] || 0) + 1;
+          const seqNum = visitSeq[c.id];
+          pillHtml = `<span class="visit-count-pill ${isDayDone ? 'has-done' : ''}" title="Visit ${seqNum} of ${target}${isDayDone ? ' — Visited (Done)' : ' — Pending'}">v: ${seqNum}/${target}</span>`;
+        }
         slotsHtml += `
           <li class="day-slot">
             <span style="min-width:0;"><strong>${i + 1}.</strong> ${c.name}</span>
             <span style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
-              <span class="visit-count-pill ${isDayDone ? 'has-done' : ''}" title="Visit ${seqNum} of ${target}${isDayDone ? ' — Visited (Done)' : ' — Pending'}">v: ${seqNum}/${target}</span>
+              ${pillHtml}
               <span class="badge badge-area" style="font-size:0.7rem; white-space:nowrap;">${c.area}</span>
             </span>
           </li>`;
@@ -1525,7 +1544,7 @@
             return m ? m.name : "";
           }).filter(Boolean);
           const maliText = assignedNames.length ? assignedNames.join(", ") : "Unassigned";
-          const statusLabel = status === "done" ? "✓ Visited" : status === "missed" ? "✗ Missed" : "⏳ Pending";
+          const statusLabel = status === "done" ? "✓ Visited" : status === "missed" ? "✗ Missed" : status === "not_counted" ? "⊘ Not Counted" : "⏳ Pending";
           detailRows += `
             <tr>
               <td>${idx + 1}</td>
@@ -1965,16 +1984,18 @@
       const eodStatus = state.eod[dateStr][cid];
       if (!eodStatus) return;
 
-      count++;
+      const isNotCounted = eodStatus === "not_counted";
+      if (!isNotCounted) count++;
       const dayName = dayNames[new Date(dateStr + "T00:00:00").getDay()];
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td>${count}</td>
+        <td>${isNotCounted ? "—" : count}</td>
         <td><input type="date" value="${dateStr}" style="border:none; background:transparent; padding:2px;" /></td>
         <td>${dayName}</td>
         <td>
           <select style="padding:4px 8px;">
             <option value="done" ${eodStatus === 'done' ? 'selected' : ''}>✓ Visited</option>
+            <option value="not_counted" ${eodStatus === 'not_counted' ? 'selected' : ''}>⊘ Not Counted</option>
             <option value="missed" ${eodStatus === 'missed' ? 'selected' : ''}>✗ Missed</option>
             <option value="pending" ${eodStatus === 'pending' ? 'selected' : ''}>⏳ Pending</option>
           </select>
@@ -1984,7 +2005,7 @@
       tbody.appendChild(tr);
     });
 
-    if (count === 0) {
+    if (tbody.children.length === 0) {
       tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted); text-align:center;">Is month mein abhi tak koi EOD Visited record nahi hai.</td></tr>`;
     }
 
