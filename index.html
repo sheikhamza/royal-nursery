@@ -348,6 +348,24 @@
       padding-bottom: 8px;
       border-bottom: 1px solid var(--border);
     }
+    .clickable-stat {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 3px;
+      transition: all 0.15s;
+    }
+    .clickable-stat-off { color: var(--danger); }
+    .clickable-stat-off:hover { background: var(--danger-light); border-color: #fecaca; }
+    .clickable-stat-adv { color: #1d4ed8; }
+    .clickable-stat-adv:hover { background: var(--info-light); border-color: #bae6fd; }
 
     /* Modern Edit Modal */
     .modal-backdrop {
@@ -887,6 +905,23 @@
     <div class="modal-actions">
       <button type="button" class="btn btn-outline" onclick="closeStaffModal()">Cancel</button>
       <button type="button" class="btn btn-primary" onclick="saveStaffModal()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- STAFF DETAIL MODAL (OFF DAYS / ADVANCE HISTORY) -->
+<div id="staff-detail-modal" class="modal-backdrop" onclick="if(event.target===this) closeStaffDetailModal()">
+  <div class="modal-box" style="max-width:500px;">
+    <div class="modal-title" id="staff-detail-title">Details</div>
+    <div id="staff-detail-subtitle" style="font-size:0.86rem; color:var(--muted); margin:-10px 0 12px;"></div>
+    <div class="table-wrap" style="max-height:55vh; overflow-y:auto;">
+      <table>
+        <thead id="staff-detail-thead"></thead>
+        <tbody id="staff-detail-tbody"></tbody>
+      </table>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" onclick="closeStaffDetailModal()">Close</button>
     </div>
   </div>
 </div>
@@ -1905,8 +1940,8 @@
         <td><strong>${s.name}</strong></td>
         <td>Rs ${Number(s.salary).toLocaleString()}</td>
         <td style="color:var(--primary); font-weight:700;">${present}</td>
-        <td style="color:var(--danger); font-weight:700;">${off}</td>
-        <td>Rs ${totalAdv.toLocaleString()}</td>
+        <td><button type="button" class="clickable-stat clickable-stat-off" onclick="openStaffDetailModal(${s.id}, 'off')" title="Click to view off dates">${off}</button></td>
+        <td><button type="button" class="clickable-stat clickable-stat-adv" onclick="openStaffDetailModal(${s.id}, 'advance')" title="Click to view advance history">Rs ${totalAdv.toLocaleString()}</button></td>
         <td style="font-weight:700; color:${remaining >= 0 ? 'var(--primary)' : 'var(--danger)'};">Rs ${remaining.toLocaleString()}</td>
         <td class="no-print">
           <button class="btn btn-sm btn-outline" onclick="openStaffModal(${s.id})">✏️ Edit</button>
@@ -1963,6 +1998,84 @@
 
   function closeStaffModal() {
     document.getElementById("edit-staff-modal").classList.remove("open");
+  }
+
+  function openStaffDetailModal(sid, type) {
+    ensureStaffState();
+    const s = state.staff.find(x => x.id === sid);
+    if (!s) return;
+    const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const dates = Object.keys(state.attendance || {}).sort();
+    const titleEl = document.getElementById("staff-detail-title");
+    const subEl = document.getElementById("staff-detail-subtitle");
+    const theadEl = document.getElementById("staff-detail-thead");
+    const tbodyEl = document.getElementById("staff-detail-tbody");
+    tbodyEl.innerHTML = "";
+
+    if (type === "off") {
+      const offRows = [];
+      dates.forEach(dateStr => {
+        const dObj = state.attendance[dateStr] || {};
+        const r = dObj[sid] || dObj[String(sid)];
+        if (r && r.status === "off") {
+          const dayName = dayNames[new Date(dateStr + "T00:00:00").getDay()];
+          offRows.push({ dateStr, dayName });
+        }
+      });
+      titleEl.textContent = `✗ Off Days — ${s.name}`;
+      subEl.textContent = `Total Off Days: ${offRows.length}`;
+      theadEl.innerHTML = `<tr><th>#</th><th>Date</th><th>Day</th><th>Status</th></tr>`;
+      if (offRows.length === 0) {
+        tbodyEl.innerHTML = `<tr><td colspan="4" style="color:var(--muted); text-align:center;">Koi Off day record nahi hai.</td></tr>`;
+      } else {
+        offRows.forEach((row, idx) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${idx + 1}</td>
+            <td><strong>${row.dateStr}</strong></td>
+            <td>${row.dayName}</td>
+            <td><span class="badge badge-missed">✗ Off</span></td>
+          `;
+          tbodyEl.appendChild(tr);
+        });
+      }
+    } else {
+      const advRows = [];
+      let totalAdv = 0;
+      dates.forEach(dateStr => {
+        const dObj = state.attendance[dateStr] || {};
+        const r = dObj[sid] || dObj[String(sid)];
+        const amt = r ? (Number(r.advance) || 0) : 0;
+        if (amt > 0) {
+          totalAdv += amt;
+          const dayName = dayNames[new Date(dateStr + "T00:00:00").getDay()];
+          advRows.push({ dateStr, dayName, amt });
+        }
+      });
+      titleEl.textContent = `💰 Advance History — ${s.name}`;
+      subEl.textContent = `Total Advance Paid: Rs ${totalAdv.toLocaleString()}`;
+      theadEl.innerHTML = `<tr><th>#</th><th>Date</th><th>Day</th><th>Advance (Rs)</th></tr>`;
+      if (advRows.length === 0) {
+        tbodyEl.innerHTML = `<tr><td colspan="4" style="color:var(--muted); text-align:center;">Koi advance record nahi hai.</td></tr>`;
+      } else {
+        advRows.forEach((row, idx) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${idx + 1}</td>
+            <td><strong>${row.dateStr}</strong></td>
+            <td>${row.dayName}</td>
+            <td style="font-weight:700; color:#1d4ed8;">Rs ${row.amt.toLocaleString()}</td>
+          `;
+          tbodyEl.appendChild(tr);
+        });
+      }
+    }
+
+    document.getElementById("staff-detail-modal").classList.add("open");
+  }
+
+  function closeStaffDetailModal() {
+    document.getElementById("staff-detail-modal").classList.remove("open");
   }
 
   function saveStaffModal() {
