@@ -487,6 +487,7 @@
           <option value="Shahreh Faisal">Shahreh Faisal</option>
           <option value="DHA">DHA</option>
           <option value="2 Talwar">2 Talwar</option>
+          <option value="Zamzama">Zamzama</option>
           <option value="Korangi">Korangi</option>
           <option value="Other">Other (Custom)</option>
         </select>
@@ -727,14 +728,12 @@
           <div style="font-size:0.83rem; color:var(--muted);">Tamam marked EOD visits aur data backup/restore options.</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="pushLocalToCloud()">☁️ Push Local Data to Cloud</button>
           <button class="btn btn-outline" onclick="window.print()">🖨️ Print EOD Summary</button>
           <button class="btn btn-outline" onclick="exportData()">⬇️ Export Backup (JSON)</button>
           <label class="btn btn-outline" style="cursor:pointer;">
             ⬆️ Import Backup
             <input type="file" accept=".json" onchange="importData(event)" style="display:none;" />
           </label>
-          <button class="btn btn-danger" onclick="resetToDefault()">♻️ Reset Default Data</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -778,7 +777,9 @@
         <option value="Gulshan">Gulshan</option>
         <option value="FB Area">FB Area</option>
         <option value="Shahreh Faisal">Shahreh Faisal</option>
-        <option value="DHA / Clifton">DHA / Clifton</option>
+        <option value="DHA">DHA</option>
+        <option value="2 Talwar">2 Talwar</option>
+        <option value="Zamzama">Zamzama</option>
         <option value="Korangi">Korangi</option>
         <option value="Other">Other (Custom)</option>
       </select>
@@ -860,7 +861,7 @@
     { id: 14, name: "Espresso", area: "Shahreh Faisal", visits: 12, charges: 24000, time: "6 to 9", active: true },
     { id: 15, name: "Sugar Late Tipu", area: "Shahreh Faisal", visits: 12, charges: 8000, time: "9 to 10", active: true },
     { id: 16, name: "Sugar Late DHA", area: "DHA", visits: 8, charges: 8000, time: "10 to 11", mapLink: "https://maps.app.goo.gl/xzUQmNAavtxeQP2J8?g_st=ac", active: true },
-    { id: 17, name: "Espresso Head Office", area: "DHA", visits: 8, charges: 0, time: "3 to 4", mapLink: "https://maps.app.goo.gl/6Am1VqLNQwCkUWJQA?g_st=ac", active: true },
+    { id: 17, name: "Espresso Head Office", area: "Zamzama", visits: 8, charges: 0, time: "3 to 4", mapLink: "https://maps.app.goo.gl/6Am1VqLNQwCkUWJQA?g_st=ac", active: true },
     { id: 18, name: "Spring Bukhari", area: "DHA", visits: 12, charges: 30000, time: "9 to 10", mapLink: "https://maps.app.goo.gl/1Lfn8byXnK2hv2Ex9", active: true },
     { id: 19, name: "Spring Emaar", area: "DHA", visits: 4, charges: 10000, time: "11 to 12", active: true },
     { id: 20, name: "DIG House", area: "2 Talwar", visits: 8, charges: 10000, time: "1 to 2", mapLink: "https://maps.app.goo.gl/sav4UtBNLPF74D56A", active: true },
@@ -872,7 +873,7 @@
     "North Nazimabad", "Nazimabad", "Naya Nazimabad", "North Karachi",
     "Gulshan", "FB Area",
     "Shahreh Faisal",
-    "DHA", "2 Talwar", "Korangi", "Other"
+    "DHA", "2 Talwar", "Zamzama", "Korangi", "Other"
   ];
 
   // Farhan's 7-day weekly schedule (Mon-Sun) mapped across 31 days
@@ -891,43 +892,54 @@
 
   let isSaving = false;
   let lastLocalSaveTime = 0;
+  let hasLoadedFromCloud = false;
   let state = loadState();
 
   function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      try { return JSON.parse(raw); } catch (e) {}
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.customers) {
+          if (!parsed.eod) parsed.eod = {};
+          if (!parsed.finance) parsed.finance = [];
+          if (!parsed.attendance) parsed.attendance = {};
+          if (!parsed.visitMali) parsed.visitMali = {};
+          if (!parsed.schedule) parsed.schedule = buildSmartSchedule(parsed.customers);
+          return parsed;
+        }
+      } catch (e) {}
     }
-    const initial = {
-      customers: JSON.parse(JSON.stringify(DEFAULT_CUSTOMERS)),
-      schedule: {}, // { "1": [custId, ...], ... "30": [...] }
-      eod: {},      // { "YYYY-MM-DD": { custId: "done" | "missed" | "pending" } }
-      finance: [],  // [ { id, date, detail, sale, expense, advance } ]
-      staff: [
-        { id: 1, name: "Manoo", salary: 40000 },
-        { id: 2, name: "Shafiq", salary: 30000 },
-        { id: 3, name: "Sanwal", salary: 30000 },
-        { id: 4, name: "Basharat", salary: 35000 },
-        { id: 5, name: "Nadeem", salary: 25000 },
-        { id: 6, name: "Farhan", salary: 25000 },
-        { id: 7, name: "Baba", salary: 24000 }
-      ],
-      attendance: {} // { "YYYY-MM-DD": { staffId: { status: "present"|"off", advance: 0 } } }
+    // In-memory placeholder only — never written to Firebase!
+    return {
+      customers: [],
+      schedule: {},
+      eod: {},
+      finance: [],
+      staff: [],
+      attendance: {},
+      visitMali: {}
     };
-    initial.schedule = buildSmartSchedule(initial.customers);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-    return initial;
   }
 
-  async function saveState(s = state) {
+  async function saveState(s = state, sections = null) {
+    if (!hasLoadedFromCloud) {
+      showToast("Live Firebase data load ho raha hai — dobara try karein.");
+      return;
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    const payload = {};
+    const keys = sections ? (Array.isArray(sections) ? sections : [sections]) : Object.keys(s);
+    keys.forEach(k => {
+      if (Object.prototype.hasOwnProperty.call(s, k)) payload[k] = s[k];
+    });
     isSaving = true;
     lastLocalSaveTime = Date.now();
     try {
       await fetch(FIREBASE_URL, {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(s)
+        body: JSON.stringify(payload)
       });
     } catch (e) {} finally {
       isSaving = false;
@@ -941,6 +953,7 @@
       if (!res.ok) return;
       const cloudData = await res.json();
       if (cloudData && cloudData.customers) {
+        hasLoadedFromCloud = true;
         state = cloudData;
         if (!state.eod) state.eod = {};
         if (!state.finance) state.finance = [];
@@ -971,11 +984,12 @@
   }
 
   function regenerateSchedule() {
+    if (!confirm("Auto-Generate poora 31-day custom schedule replace kar dega. Continue?")) return;
     state.schedule = buildSmartSchedule(state.customers);
-    saveState();
+    saveState(state, "schedule");
     renderMonthly();
     renderToday();
-    showToast("Smart 30-day schedule regenerated!");
+    showToast("Smart 31-day schedule regenerated!");
   }
 
   // --- NAVIGATION ---
@@ -1111,7 +1125,7 @@
   function setEod(dateStr, cid, status) {
     if (!state.eod[dateStr]) state.eod[dateStr] = {};
     state.eod[dateStr][cid] = status;
-    saveState();
+    saveState(state, "eod");
     renderToday();
   }
 
@@ -1123,7 +1137,7 @@
     const idx = arr.indexOf(mid);
     if (idx >= 0) arr.splice(idx, 1);
     else arr.push(mid);
-    saveState();
+    saveState(state, "visitMali");
     renderToday();
   }
 
@@ -1138,7 +1152,7 @@
     slotIds.forEach(cid => {
       state.visitMali[dateStr][cid] = [mid];
     });
-    saveState();
+    saveState(state, "visitMali");
     renderToday();
     showToast("All today's visits assigned!");
   }
@@ -1155,7 +1169,7 @@
       changed = true;
     }
     if (changed) {
-      saveState();
+      saveState(state, ["visitMali", "eod"]);
       renderToday();
       showToast("Mali assignments & EOD status cleared for today.");
     }
@@ -1240,16 +1254,16 @@
     const mapLink = document.getElementById("new-map").value.trim();
     const id = Date.now();
     state.customers.push({ id, name, area, visits, charges, time, mapLink, active: true });
-    saveState();
+    saveState(state, "customers");
     e.target.reset();
     renderCustomers();
-    showToast("Customer added & schedule updated!");
+    showToast("Customer added!");
   }
 
   function toggleCustomer(id) {
     const c = state.customers.find(x => x.id === id);
     if (c) c.active = !c.active;
-    saveState();
+    saveState(state, "customers");
     renderCustomers();
     showToast("Customer status updated!");
   }
@@ -1323,7 +1337,7 @@
       if (s.value) newIds.push(Number(s.value));
     });
     state.schedule[day] = newIds;
-    saveState();
+    saveState(state, "schedule");
     closeSchedModal();
     renderMonthly();
     renderToday();
@@ -1347,7 +1361,7 @@
     c.charges = Number(document.getElementById("edit-charges").value) || 0;
     c.time = document.getElementById("edit-time").value.trim();
     c.mapLink = document.getElementById("edit-map").value.trim();
-    saveState();
+    saveState(state, "customers");
     closeEditModal();
     renderCustomers();
     showToast("Customer updated!");
@@ -1356,8 +1370,12 @@
   function deleteCustomer(id) {
     if (!confirm("Delete this customer?")) return;
     state.customers = state.customers.filter(x => x.id !== id);
-    state.schedule = buildSmartSchedule(state.customers);
-    saveState();
+    Object.keys(state.schedule || {}).forEach(d => {
+      if (Array.isArray(state.schedule[d])) {
+        state.schedule[d] = state.schedule[d].filter(cid => cid !== id);
+      }
+    });
+    saveState(state, ["customers", "schedule"]);
     renderCustomers();
     showToast("Customer deleted.");
   }
@@ -1395,11 +1413,6 @@
     });
   }
 
-  function pushLocalToCloud() {
-    saveState(state);
-    showToast("Local data uploaded to Cloud!");
-  }
-
   function exportData() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -1414,8 +1427,14 @@
     const reader = new FileReader();
     reader.onload = ev => {
       try {
-        state = JSON.parse(ev.target.result);
-        saveState();
+        const parsed = JSON.parse(ev.target.result);
+        if (!parsed || !Array.isArray(parsed.customers)) {
+          alert("Invalid backup file.");
+          return;
+        }
+        if (!confirm("Ye backup live Firebase data ko merge/update karega. Continue?")) return;
+        state = parsed;
+        saveState(state);
         renderToday();
         showToast("Backup restored!");
       } catch (err) {
@@ -1423,15 +1442,6 @@
       }
     };
     reader.readAsText(file);
-  }
-
-  function resetToDefault() {
-    if (!confirm("Reset all data to default?")) return;
-    localStorage.removeItem(STORAGE_KEY);
-    state = loadState();
-    renderToday();
-    renderReports();
-    showToast("Reset complete.");
   }
 
   function showToast(msg) {
@@ -1493,7 +1503,7 @@
       expense: type === "expense" ? amount : 0,
       advance: document.getElementById("fin-adv").value.trim()
     });
-    saveState();
+    saveState(state, "finance");
     e.target.reset();
     document.getElementById("fin-date").value = new Date().toISOString().split("T")[0];
     renderFinance();
@@ -1502,7 +1512,7 @@
 
   function deleteFinance(id) {
     state.finance = (state.finance || []).filter(x => x.id !== id);
-    saveState();
+    saveState(state, "finance");
     renderFinance();
     showToast("Entry deleted.");
   }
@@ -1621,7 +1631,7 @@
     if (!state.attendance[dateStr]) state.attendance[dateStr] = {};
     if (!state.attendance[dateStr][sid]) state.attendance[dateStr][sid] = { status: "", advance: 0 };
     state.attendance[dateStr][sid].status = status;
-    saveState();
+    saveState(state, "attendance");
     renderStaff();
   }
 
@@ -1630,7 +1640,7 @@
     if (!state.attendance[dateStr]) state.attendance[dateStr] = {};
     if (!state.attendance[dateStr][sid]) state.attendance[dateStr][sid] = { status: "", advance: 0 };
     state.attendance[dateStr][sid].advance = Number(val) || 0;
-    saveState();
+    saveState(state, "attendance");
     renderStaff();
     showToast("Advance updated!");
   }
@@ -1643,7 +1653,7 @@
       name: document.getElementById("new-staff-name").value.trim(),
       salary: Number(document.getElementById("new-staff-salary").value) || 0
     });
-    saveState();
+    saveState(state, "staff");
     e.target.reset();
     renderStaff();
     showToast("Staff member added!");
@@ -1668,7 +1678,7 @@
     if (!s) return;
     s.name = document.getElementById("edit-staff-name").value.trim() || s.name;
     s.salary = Number(document.getElementById("edit-staff-salary").value) || 0;
-    saveState();
+    saveState(state, "staff");
     closeStaffModal();
     renderStaff();
     renderToday();
@@ -1678,7 +1688,7 @@
   function deleteStaffMember(id) {
     if (!confirm("Delete this staff member?")) return;
     state.staff = state.staff.filter(x => x.id !== id);
-    saveState();
+    saveState(state, "staff");
     renderStaff();
     renderToday();
     showToast("Staff member deleted.");
