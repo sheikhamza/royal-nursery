@@ -214,6 +214,13 @@
       text-transform: uppercase;
     }
     tr:hover td { background: #fafcfa; }
+    tfoot td {
+      background: var(--surface-alt);
+      font-weight: 700;
+      border-top: 2px solid var(--border);
+      border-bottom: none;
+      color: var(--text);
+    }
 
     /* Monthly Grid */
     .month-grid {
@@ -592,6 +599,7 @@
             </tr>
           </thead>
           <tbody id="customers-tbody"></tbody>
+          <tfoot id="customers-tfoot"></tfoot>
         </table>
       </div>
     </div>
@@ -693,6 +701,7 @@
             </tr>
           </thead>
           <tbody id="staff-daily-tbody"></tbody>
+          <tfoot id="staff-daily-tfoot"></tfoot>
         </table>
       </div>
     </div>
@@ -715,6 +724,7 @@
             </tr>
           </thead>
           <tbody id="staff-summary-tbody"></tbody>
+          <tfoot id="staff-summary-tfoot"></tfoot>
         </table>
       </div>
     </div>
@@ -1157,6 +1167,22 @@
   }
 
   // --- TODAY & EOD ---
+  const MONTH_SHORT = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+  function formatDisplayDate(dateStr) {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr || "—";
+    const [y, m, d] = dateStr.split("-");
+    const mName = MONTH_SHORT[Math.max(0, Math.min(11, parseInt(m, 10) - 1))];
+    return `${d} - ${mName} - ${y}`;
+  }
+
+  function formatMonthLabel(ymStr) {
+    if (!ymStr || !/^\d{4}-\d{2}$/.test(ymStr)) return ymStr || "—";
+    const [y, m] = ymStr.split("-");
+    const mName = MONTH_SHORT[Math.max(0, Math.min(11, parseInt(m, 10) - 1))];
+    return `${mName} - ${y}`;
+  }
+
   function getCycleDay(dateStr) {
     const d = new Date(dateStr + "T00:00:00");
     return d.getDate(); // 1..31
@@ -1168,10 +1194,10 @@
     if (!state.visitMali) state.visitMali = {};
     const dateInput = document.getElementById("selected-date");
     if (!dateInput.value) {
-      const now = new Date();
-      dateInput.value = now.toISOString().split("T")[0];
+      dateInput.value = getLocalDateStr();
     }
     const dateStr = dateInput.value;
+    const displayDate = formatDisplayDate(dateStr);
     const cycleDay = getCycleDay(dateStr);
     const slotIds = state.schedule[cycleDay] || [];
     const eodDay = state.eod[dateStr] || {};
@@ -1182,7 +1208,7 @@
       bulkSel.innerHTML = state.staff.map(m => `<option value="${m.id}">${m.name}</option>`).join("");
     }
 
-    document.getElementById("stat-date").textContent = dateStr;
+    document.getElementById("stat-date").textContent = displayDate;
     document.getElementById("stat-cycle-day").textContent = `Monthly Cycle Day ${cycleDay} of 31`;
     document.getElementById("stat-customers").textContent = state.customers.filter(c => c.active).length;
 
@@ -1191,13 +1217,13 @@
     container.innerHTML = "";
     const printTbody = document.getElementById("today-print-tbody");
     printTbody.innerHTML = "";
-    document.getElementById("print-eod-date").textContent = `${dateStr} • Day ${cycleDay}`;
+    document.getElementById("print-eod-date").textContent = `${displayDate} • Day ${cycleDay}`;
 
     if (slotIds.length === 0) {
       container.innerHTML = `<div style="color:var(--muted); padding:20px;">Is din ke liye koi visit scheduled nahi hai.</div>`;
     }
 
-    const waLines = [`🌿 *Royal Plantation — Daily Route*`, `📅 Date: ${dateStr} (Day ${cycleDay})`, ``];
+    const waLines = [`🌿 *Royal Plantation — Daily Route*`, `📅 Date: ${displayDate} (Day ${cycleDay})`, ``];
 
     slotIds.forEach((cid, idx) => {
       const c = state.customers.find(x => x.id === cid);
@@ -1392,26 +1418,50 @@
   function renderCustomers() {
     const q = (document.getElementById("search-customer").value || "").toLowerCase();
     const tbody = document.getElementById("customers-tbody");
+    const tfoot = document.getElementById("customers-tfoot");
     tbody.innerHTML = "";
-    state.customers
-      .filter(c => c.name.toLowerCase().includes(q) || c.area.toLowerCase().includes(q))
-      .forEach(c => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${c.name}</strong> ${c.mapLink ? `<a href="${c.mapLink}" target="_blank" class="badge no-print" style="background:#e8f5e9; color:#1b5e20; text-decoration:none; margin-left:4px;">📍 Map</a>` : ""}</td>
-          <td><span class="badge badge-area">${c.area}</span></td>
-          <td>${c.visits} / month</td>
-          <td>Rs ${(Number(c.charges) || 0).toLocaleString()}</td>
-          <td>${c.time || "—"}</td>
-          <td><span class="badge ${c.active ? 'badge-done' : 'badge-missed'}">${c.active ? 'Active' : 'Discontinued'}</span></td>
-          <td class="no-print">
-            <button class="btn btn-sm btn-outline" onclick="openEditModal(${c.id})">✏️ Edit</button>
-            <button class="btn btn-sm btn-outline" onclick="toggleCustomer(${c.id})">${c.active ? 'Pause' : 'Activate'}</button>
-            <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})">🗑️</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+    const filtered = state.customers.filter(c => c.name.toLowerCase().includes(q) || c.area.toLowerCase().includes(q));
+    let totalVisits = 0, totalCharges = 0, activeCount = 0;
+
+    filtered.forEach(c => {
+      if (c.active) {
+        activeCount++;
+        totalVisits += Number(c.visits) || 0;
+        totalCharges += Number(c.charges) || 0;
+      }
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${c.name}</strong> ${c.mapLink ? `<a href="${c.mapLink}" target="_blank" class="badge no-print" style="background:#e8f5e9; color:#1b5e20; text-decoration:none; margin-left:4px;">📍 Map</a>` : ""}</td>
+        <td><span class="badge badge-area">${c.area}</span></td>
+        <td>${c.visits} / month</td>
+        <td>Rs ${(Number(c.charges) || 0).toLocaleString()}</td>
+        <td>${c.time || "—"}</td>
+        <td><span class="badge ${c.active ? 'badge-done' : 'badge-missed'}">${c.active ? 'Active' : 'Discontinued'}</span></td>
+        <td class="no-print">
+          <button class="btn btn-sm btn-outline" onclick="openEditModal(${c.id})">✏️ Edit</button>
+          <button class="btn btn-sm btn-outline" onclick="toggleCustomer(${c.id})">${c.active ? 'Pause' : 'Activate'}</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})">🗑️</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    if (tfoot) {
+      const countLabel = activeCount === filtered.length
+        ? `Total: ${filtered.length} Customers`
+        : `Total: ${filtered.length} (${activeCount} Active)`;
+      tfoot.innerHTML = `
+        <tr>
+          <td>${countLabel}</td>
+          <td>—</td>
+          <td>${totalVisits.toLocaleString()} visits</td>
+          <td style="color:var(--primary);">Rs ${totalCharges.toLocaleString()}</td>
+          <td>—</td>
+          <td>—</td>
+          <td class="no-print"></td>
+        </tr>
+      `;
+    }
   }
 
   function addCustomer(e) {
@@ -1595,7 +1645,7 @@
         <td class="no-print">
           <button type="button" class="btn btn-outline report-arrow-btn" onclick="toggleReportDrawer('${dateStr}')" title="${isOpen ? 'Hide report' : 'Show daily report'}" aria-expanded="${isOpen}">${isOpen ? '▼' : '▶'}</button>
         </td>
-        <td><strong>${dateStr}</strong></td>
+        <td><strong>${formatDisplayDate(dateStr)}</strong></td>
         <td>Day ${cycleDay}</td>
         <td>${total}</td>
         <td style="color:var(--primary); font-weight:700;">${done}</td>
@@ -1648,7 +1698,7 @@
           <td colspan="8">
             <div class="report-drawer-card">
               <div class="report-drawer-header">
-                <div style="font-weight:700; font-size:0.98rem;">🌿 Royal Plantation — Daily EOD Report (${dateStr} • Day ${cycleDay})</div>
+                <div style="font-weight:700; font-size:0.98rem;">🌿 Royal Plantation — Daily EOD Report (${formatDisplayDate(dateStr)} • Day ${cycleDay})</div>
                 <button type="button" class="btn btn-sm btn-outline no-print" onclick="printReportDay('${dateStr}')">🖨️ Print Day</button>
               </div>
               <div class="table-wrap">
@@ -1768,11 +1818,13 @@
     const printRangeEl = document.getElementById("fin-print-range");
     if (printRangeEl) {
       if (fromVal && toVal) {
-        printRangeEl.textContent = fromVal === toVal ? `Date: ${fromVal}` : `From: ${fromVal}  To: ${toVal}`;
+        printRangeEl.textContent = fromVal === toVal
+          ? `Date: ${formatDisplayDate(fromVal)}`
+          : `From: ${formatDisplayDate(fromVal)}  To: ${formatDisplayDate(toVal)}`;
       } else if (fromVal) {
-        printRangeEl.textContent = `From: ${fromVal}`;
+        printRangeEl.textContent = `From: ${formatDisplayDate(fromVal)}`;
       } else if (toVal) {
-        printRangeEl.textContent = `Up to: ${toVal}`;
+        printRangeEl.textContent = `Up to: ${formatDisplayDate(toVal)}`;
       } else {
         printRangeEl.textContent = "All Dates";
       }
@@ -1789,7 +1841,7 @@
       const net = (Number(item.sale) || 0) - (Number(item.expense) || 0);
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td><strong>${item.date}</strong></td>
+        <td><strong>${formatDisplayDate(item.date)}</strong></td>
         <td>${item.detail}</td>
         <td style="color:var(--primary); font-weight:600;">Rs ${item.sale}</td>
         <td style="color:var(--danger); font-weight:600;">Rs ${item.expense}</td>
@@ -1871,7 +1923,7 @@
     ensureFinanceFilterInit();
     const rows = [["Date", "Expense Detail", "Daily Sale", "Daily Expense", "Net Total", "Advance & Others"]];
     getFilteredFinance().forEach(f => {
-      rows.push([f.date, f.detail, f.sale, f.expense, (f.sale || 0) - (f.expense || 0), f.advance || ""]);
+      rows.push([formatDisplayDate(f.date), f.detail, f.sale, f.expense, (f.sale || 0) - (f.expense || 0), f.advance || ""]);
     });
     const fromVal = (document.getElementById("fin-from")?.value || "").trim();
     const toVal = (document.getElementById("fin-to")?.value || "").trim();
@@ -1903,9 +1955,15 @@
     const dayAtt = ensureDayObject(state.attendance, dateStr);
 
     const dailyTbody = document.getElementById("staff-daily-tbody");
+    const dailyTfoot = document.getElementById("staff-daily-tfoot");
     dailyTbody.innerHTML = "";
+    let dailySalaryTotal = 0, dailyPresent = 0, dailyOff = 0, dailyAdvTotal = 0;
     state.staff.forEach(s => {
       const rec = dayAtt[s.id] || { status: "", advance: 0 };
+      dailySalaryTotal += Number(s.salary) || 0;
+      if (rec.status === "present") dailyPresent++;
+      if (rec.status === "off") dailyOff++;
+      dailyAdvTotal += Number(rec.advance) || 0;
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><strong>${s.name}</strong></td>
@@ -1920,10 +1978,22 @@
       `;
       dailyTbody.appendChild(tr);
     });
+    if (dailyTfoot) {
+      dailyTfoot.innerHTML = `
+        <tr>
+          <td>Total: ${state.staff.length} Mali</td>
+          <td>Rs ${dailySalaryTotal.toLocaleString()}</td>
+          <td style="font-size:0.84rem;"><span style="color:var(--primary);">${dailyPresent} Present</span> • <span style="color:var(--danger);">${dailyOff} Off</span></td>
+          <td style="color:#1d4ed8;">Rs ${dailyAdvTotal.toLocaleString()}</td>
+        </tr>
+      `;
+    }
 
     // Summary across all recorded dates
     const sumTbody = document.getElementById("staff-summary-tbody");
+    const sumTfoot = document.getElementById("staff-summary-tfoot");
     sumTbody.innerHTML = "";
+    let totalSalaryAll = 0, totalPresentAll = 0, totalOffAll = 0, totalAdvAll = 0, totalRemAll = 0;
     state.staff.forEach(s => {
       let present = 0, off = 0, totalAdv = 0;
       Object.values(state.attendance).forEach(dObj => {
@@ -1934,11 +2004,17 @@
           totalAdv += Number(r.advance) || 0;
         }
       });
-      const remaining = (Number(s.salary) || 0) - totalAdv;
+      const sal = Number(s.salary) || 0;
+      const remaining = sal - totalAdv;
+      totalSalaryAll += sal;
+      totalPresentAll += present;
+      totalOffAll += off;
+      totalAdvAll += totalAdv;
+      totalRemAll += remaining;
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><strong>${s.name}</strong></td>
-        <td>Rs ${Number(s.salary).toLocaleString()}</td>
+        <td>Rs ${sal.toLocaleString()}</td>
         <td style="color:var(--primary); font-weight:700;">${present}</td>
         <td><button type="button" class="clickable-stat clickable-stat-off" onclick="openStaffDetailModal(${s.id}, 'off')" title="Click to view off dates">${off}</button></td>
         <td><button type="button" class="clickable-stat clickable-stat-adv" onclick="openStaffDetailModal(${s.id}, 'advance')" title="Click to view advance history">Rs ${totalAdv.toLocaleString()}</button></td>
@@ -1950,6 +2026,19 @@
       `;
       sumTbody.appendChild(tr);
     });
+    if (sumTfoot) {
+      sumTfoot.innerHTML = `
+        <tr>
+          <td>Total: ${state.staff.length} Mali</td>
+          <td>Rs ${totalSalaryAll.toLocaleString()}</td>
+          <td style="color:var(--primary);">${totalPresentAll}</td>
+          <td style="color:var(--danger);">${totalOffAll}</td>
+          <td style="color:#1d4ed8;">Rs ${totalAdvAll.toLocaleString()}</td>
+          <td style="color:${totalRemAll >= 0 ? 'var(--primary)' : 'var(--danger)'};">Rs ${totalRemAll.toLocaleString()}</td>
+          <td class="no-print"></td>
+        </tr>
+      `;
+    }
   }
 
   function setStaffAtt(dateStr, sid, status) {
@@ -2032,7 +2121,7 @@
           const tr = document.createElement("tr");
           tr.innerHTML = `
             <td>${idx + 1}</td>
-            <td><strong>${row.dateStr}</strong></td>
+            <td><strong>${formatDisplayDate(row.dateStr)}</strong></td>
             <td>${row.dayName}</td>
             <td><span class="badge badge-missed">✗ Off</span></td>
           `;
@@ -2062,7 +2151,7 @@
           const tr = document.createElement("tr");
           tr.innerHTML = `
             <td>${idx + 1}</td>
-            <td><strong>${row.dateStr}</strong></td>
+            <td><strong>${formatDisplayDate(row.dateStr)}</strong></td>
             <td>${row.dayName}</td>
             <td style="font-weight:700; color:#1d4ed8;">Rs ${row.amt.toLocaleString()}</td>
           `;
@@ -2132,7 +2221,7 @@
     const cust = state.customers.find(c => c.id === cid);
     if (!cust) return;
 
-    document.getElementById("inv-month-label").textContent = monthInput.value;
+    document.getElementById("inv-month-label").textContent = formatMonthLabel(monthInput.value);
     document.getElementById("inv-client-name").textContent = cust.name;
     document.getElementById("inv-client-area").textContent = `${cust.area} • Scheduled: ${cust.visits} visits/month`;
     document.getElementById("inv-amount").value = cust.charges || 0;
@@ -2155,7 +2244,7 @@
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>${isNotCounted ? "—" : count}</td>
-        <td><input type="date" value="${dateStr}" style="border:none; background:transparent; padding:2px;" /></td>
+        <td><input type="text" value="${formatDisplayDate(dateStr)}" style="border:none; background:transparent; padding:2px; font-weight:600; width:130px;" /></td>
         <td>${dayName}</td>
         <td>
           <select style="padding:4px 8px;">
