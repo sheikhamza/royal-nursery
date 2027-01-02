@@ -376,7 +376,6 @@
     <button class="nav-btn" onclick="switchTab('staff', this)">👷 Mali &amp; Staff</button>
     <button class="nav-btn" onclick="switchTab('invoice', this)">🧾 Invoice</button>
     <button class="nav-btn" onclick="switchTab('reports', this)">📊 EOD Reports</button>
-    <button class="nav-btn" onclick="syncFromCloud(true)" title="Sync from Cloud">🔄 Sync</button>
   </nav>
 </header>
 
@@ -890,9 +889,9 @@
   const STORAGE_KEY = "royal_plantation_v1";
   const FIREBASE_URL = "https://royal-plantation-db-default-rtdb.firebaseio.com/plantation_data.json";
 
-  let state = loadState();
   let isSaving = false;
   let lastLocalSaveTime = 0;
+  let state = loadState();
 
   function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -916,7 +915,7 @@
       attendance: {} // { "YYYY-MM-DD": { staffId: { status: "present"|"off", advance: 0 } } }
     };
     initial.schedule = buildSmartSchedule(initial.customers);
-    saveState(initial);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
     return initial;
   }
 
@@ -957,8 +956,6 @@
         if (document.getElementById("tab-invoice").classList.contains("active")) renderInvoice();
         if (document.getElementById("tab-reports").classList.contains("active")) renderReports();
         if (manual) showToast("Cloud data synced!");
-      } else {
-        saveState(state);
       }
     } catch (e) {}
   }
