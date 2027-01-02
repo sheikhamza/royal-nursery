@@ -1432,26 +1432,44 @@
     }
   }
 
+  function getMonthlyDoneVisits(monthPrefix) {
+    const doneMap = {};
+    Object.entries(state.eod || {}).forEach(([dateStr, eodDay]) => {
+      if (!dateStr.startsWith(monthPrefix) || !eodDay) return;
+      Object.entries(eodDay).forEach(([cid, status]) => {
+        if (status === "done") {
+          doneMap[String(cid)] = (doneMap[String(cid)] || 0) + 1;
+        }
+      });
+    });
+    return doneMap;
+  }
+
   // --- CUSTOMERS ---
   function renderCustomers() {
     const q = (document.getElementById("search-customer").value || "").toLowerCase();
     const tbody = document.getElementById("customers-tbody");
     const tfoot = document.getElementById("customers-tfoot");
     tbody.innerHTML = "";
+    const monthPrefix = getLocalDateStr().slice(0, 7);
+    const monthlyDone = getMonthlyDoneVisits(monthPrefix);
     const filtered = state.customers.filter(c => c.name.toLowerCase().includes(q) || c.area.toLowerCase().includes(q));
-    let totalVisits = 0, totalCharges = 0, activeCount = 0;
+    let totalDone = 0, totalVisits = 0, totalCharges = 0, activeCount = 0;
 
     filtered.forEach(c => {
+      const target = Number(c.visits) || 0;
+      const doneCount = monthlyDone[String(c.id)] || 0;
       if (c.active) {
         activeCount++;
-        totalVisits += Number(c.visits) || 0;
+        totalDone += doneCount;
+        totalVisits += target;
         totalCharges += Number(c.charges) || 0;
       }
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><strong>${c.name}</strong> ${c.mapLink ? `<a href="${c.mapLink}" target="_blank" class="badge no-print" style="background:#e8f5e9; color:#1b5e20; text-decoration:none; margin-left:4px;">📍 Map</a>` : ""}</td>
         <td><span class="badge badge-area">${c.area}</span></td>
-        <td>${c.visits} / month</td>
+        <td><span class="visit-count-pill ${doneCount > 0 ? 'has-done' : ''}" style="font-size:0.8rem; padding:3px 9px;" title="Visited this month / Monthly target">${doneCount} / ${target}</span></td>
         <td>Rs ${(Number(c.charges) || 0).toLocaleString()}</td>
         <td>${c.time || "—"}</td>
         <td><span class="badge ${c.active ? 'badge-done' : 'badge-missed'}">${c.active ? 'Active' : 'Discontinued'}</span></td>
@@ -1472,7 +1490,7 @@
         <tr>
           <td>${countLabel}</td>
           <td>—</td>
-          <td>${totalVisits.toLocaleString()} visits</td>
+          <td><span class="visit-count-pill ${totalDone > 0 ? 'has-done' : ''}" style="font-size:0.8rem; padding:3px 9px;">${totalDone.toLocaleString()} / ${totalVisits.toLocaleString()} visits</span></td>
           <td style="color:var(--primary);">Rs ${totalCharges.toLocaleString()}</td>
           <td>—</td>
           <td>—</td>
@@ -1932,8 +1950,13 @@
   }
 
   function exportCustomersCSV() {
-    const rows = [["Customer", "Area", "Monthly Visits", "Preferred Time", "Status"]];
-    state.customers.forEach(c => rows.push([c.name, c.area, c.visits, c.time || "", c.active ? "Active" : "Discontinued"]));
+    const monthPrefix = getLocalDateStr().slice(0, 7);
+    const monthlyDone = getMonthlyDoneVisits(monthPrefix);
+    const rows = [["Customer", "Area", "Completed Visits", "Monthly Target", "Charges (Rs)", "Preferred Time", "Status"]];
+    state.customers.forEach(c => {
+      const doneCount = monthlyDone[String(c.id)] || 0;
+      rows.push([c.name, c.area, doneCount, c.visits, Number(c.charges) || 0, c.time || "", c.active ? "Active" : "Discontinued"]);
+    });
     downloadCSV("customers-list.csv", rows);
   }
 
