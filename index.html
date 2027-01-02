@@ -239,9 +239,23 @@
       background: var(--surface-alt);
       border-radius: 6px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      gap: 4px 6px;
+    }
+    .visit-count-pill {
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: #edf1ee;
+      color: var(--muted);
+    }
+    .visit-count-pill.has-done {
+      background: var(--primary-light);
+      color: var(--primary);
     }
 
     /* WhatsApp Box */
@@ -1224,8 +1238,20 @@
   function renderMonthly() {
     const grid = document.getElementById("month-grid");
     grid.innerHTML = "";
-    const todayCycle = getCycleDay(new Date().toISOString().split("T")[0]);
-    const wdNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const todayStr = getLocalDateStr();
+    const todayCycle = getCycleDay(todayStr);
+    const monthPrefix = todayStr.slice(0, 7);
+
+    // Count completed (done) EOD visits per customer for the current month
+    const monthlyDone = {};
+    Object.entries(state.eod || {}).forEach(([dateStr, eodDay]) => {
+      if (!dateStr.startsWith(monthPrefix) || !eodDay) return;
+      Object.entries(eodDay).forEach(([cid, status]) => {
+        if (status === "done") {
+          monthlyDone[cid] = (monthlyDone[cid] || 0) + 1;
+        }
+      });
+    });
 
     for (let d = 1; d <= 31; d++) {
       const slotIds = state.schedule[d] || [];
@@ -1235,10 +1261,15 @@
       slotIds.forEach((cid, i) => {
         const c = state.customers.find(x => x.id === cid);
         if (!c) return;
+        const doneCount = monthlyDone[c.id] || 0;
+        const target = Number(c.visits) || 0;
         slotsHtml += `
           <li class="day-slot">
-            <span><strong>${i + 1}.</strong> ${c.name}</span>
-            <span class="badge badge-area" style="font-size:0.7rem;">${c.area}</span>
+            <span style="min-width:0;"><strong>${i + 1}.</strong> ${c.name}</span>
+            <span style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
+              <span class="visit-count-pill ${doneCount > 0 ? 'has-done' : ''}" title="Visited this month / Monthly target">v: ${doneCount}/${target}</span>
+              <span class="badge badge-area" style="font-size:0.7rem; white-space:nowrap;">${c.area}</span>
+            </span>
           </li>`;
       });
       card.innerHTML = `
