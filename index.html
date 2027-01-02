@@ -958,16 +958,66 @@
   let hasLoadedFromCloud = false;
   let state = loadState();
 
+  function normalizeDayMaps(mapObj) {
+    if (!mapObj || typeof mapObj !== "object") return {};
+    const out = {};
+    Object.keys(mapObj).forEach(dateStr => {
+      const val = mapObj[dateStr];
+      if (Array.isArray(val)) {
+        const clean = {};
+        val.forEach((item, idx) => {
+          if (item !== null && item !== undefined) clean[String(idx)] = item;
+        });
+        out[dateStr] = clean;
+      } else if (val && typeof val === "object") {
+        out[dateStr] = val;
+      }
+    });
+    return out;
+  }
+
+  function ensureDayObject(mapObj, dateStr) {
+    if (!mapObj[dateStr] || Array.isArray(mapObj[dateStr]) || typeof mapObj[dateStr] !== "object") {
+      const clean = {};
+      if (Array.isArray(mapObj[dateStr])) {
+        mapObj[dateStr].forEach((item, idx) => {
+          if (item !== null && item !== undefined) clean[String(idx)] = item;
+        });
+      }
+      mapObj[dateStr] = clean;
+    }
+    return mapObj[dateStr];
+  }
+
+  async function patchFirebasePath(path, data) {
+    if (!hasLoadedFromCloud) {
+      showToast("Live Firebase data load ho raha hai — dobara try karein.");
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    isSaving = true;
+    lastLocalSaveTime = Date.now();
+    try {
+      await fetch(`https://royal-plantation-db-default-rtdb.firebaseio.com/plantation_data/${path}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+    } catch (e) {} finally {
+      isSaving = false;
+    }
+  }
+
   function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.customers) {
-          if (!parsed.eod) parsed.eod = {};
+          parsed.eod = normalizeDayMaps(parsed.eod);
           if (!parsed.finance) parsed.finance = [];
-          if (!parsed.attendance) parsed.attendance = {};
-          if (!parsed.visitMali) parsed.visitMali = {};
+          parsed.attendance = normalizeDayMaps(parsed.attendance);
+          parsed.visitMali = normalizeDayMaps(parsed.visitMali);
           if (!parsed.schedule) parsed.schedule = buildSmartSchedule(parsed.customers);
           return parsed;
         }
@@ -1018,10 +1068,10 @@
       if (cloudData && cloudData.customers) {
         hasLoadedFromCloud = true;
         state = cloudData;
-        if (!state.eod) state.eod = {};
+        state.eod = normalizeDayMaps(state.eod);
         if (!state.finance) state.finance = [];
-        if (!state.attendance) state.attendance = {};
-        if (!state.visitMali) state.visitMali = {};
+        state.attendance = normalizeDayMaps(state.attendance);
+        state.visitMali = normalizeDayMaps(state.visitMali);
         if (!state.schedule) state.schedule = buildSmartSchedule(state.customers);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         renderToday();
@@ -1188,21 +1238,21 @@
   }
 
   function setEod(dateStr, cid, status) {
-    if (!state.eod[dateStr]) state.eod[dateStr] = {};
-    state.eod[dateStr][cid] = status;
-    saveState(state, "eod");
+    const dayObj = ensureDayObject(state.eod, dateStr);
+    dayObj[String(cid)] = status;
+    patchFirebasePath(`eod/${dateStr}`, { [String(cid)]: status });
     renderToday();
   }
 
   function toggleVisitMali(dateStr, cid, mid) {
     if (!state.visitMali) state.visitMali = {};
-    if (!state.visitMali[dateStr]) state.visitMali[dateStr] = {};
-    if (!state.visitMali[dateStr][cid]) state.visitMali[dateStr][cid] = [];
-    const arr = state.visitMali[dateStr][cid];
+    const dayObj = ensureDayObject(state.visitMali, dateStr);
+    if (!dayObj[String(cid)]) dayObj[String(cid)] = [];
+    const arr = dayObj[String(cid)];
     const idx = arr.indexOf(mid);
     if (idx >= 0) arr.splice(idx, 1);
     else arr.push(mid);
-    saveState(state, "visitMali");
+    patchFirebasePath(`visitMali/${dateStr}`, { [String(cid)]: arr });
     renderToday();
   }
 
@@ -1813,9 +1863,9 @@
   function renderStaff() {
     ensureStaffState();
     const dateInput = document.getElementById("staff-date");
-    if (!dateInput.value) dateInput.value = new Date().toISOString().split("T")[0];
+    if (!dateInput.value) dateInput.value = getLocalDateStr();
     const dateStr = dateInput.value;
-    const dayAtt = state.attendance[dateStr] || {};
+    const dayAtt = ensureDayObject(state.attendance, dateStr);
 
     const dailyTbody = document.getElementById("staff-daily-tbody");
     dailyTbody.innerHTML = "";
@@ -1869,19 +1919,21 @@
 
   function setStaffAtt(dateStr, sid, status) {
     ensureStaffState();
-    if (!state.attendance[dateStr]) state.attendance[dateStr] = {};
-    if (!state.attendance[dateStr][sid]) state.attendance[dateStr][sid] = { status: "", advance: 0 };
-    state.attendance[dateStr][sid].status = status;
-    saveState(state, "attendance");
+    const dayObj = ensureDayObject(state.attendance, dateStr);
+    const key = String(sid);
+    if (!dayObj[key]) dayObj[key] = { status: "", advance: 0 };
+    dayObj[key].status = status;
+    patchFirebasePath(`attendance/${dateStr}`, { [key]: dayObj[key] });
     renderStaff();
   }
 
   function setStaffAdv(dateStr, sid, val) {
     ensureStaffState();
-    if (!state.attendance[dateStr]) state.attendance[dateStr] = {};
-    if (!state.attendance[dateStr][sid]) state.attendance[dateStr][sid] = { status: "", advance: 0 };
-    state.attendance[dateStr][sid].advance = Number(val) || 0;
-    saveState(state, "attendance");
+    const dayObj = ensureDayObject(state.attendance, dateStr);
+    const key = String(sid);
+    if (!dayObj[key]) dayObj[key] = { status: "", advance: 0 };
+    dayObj[key].advance = Number(val) || 0;
+    patchFirebasePath(`attendance/${dateStr}`, { [key]: dayObj[key] });
     renderStaff();
     showToast("Advance updated!");
   }
