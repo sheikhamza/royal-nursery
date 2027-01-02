@@ -529,6 +529,10 @@
 
   <!-- TAB 4: SALE & EXPENSE -->
   <section id="tab-finance" class="tab-panel">
+    <div class="print-only" style="margin-bottom:14px; border-bottom:2px solid var(--primary); padding-bottom:8px;">
+      <h2 style="color:var(--primary); margin:0;">🌿 Royal Plantation — Sale &amp; Expense Report</h2>
+      <div id="fin-print-range" style="font-size:0.9rem; color:var(--muted); margin-top:2px;"></div>
+    </div>
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-label">Total Sale</div>
@@ -544,7 +548,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card no-print">
       <div class="card-header">
         <div class="card-title">Add Daily Sale &amp; Expense Entry</div>
       </div>
@@ -564,7 +568,13 @@
     <div class="card">
       <div class="card-header">
         <div class="card-title">Daily Sale &amp; Expense Log</div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label style="font-size:0.82rem; font-weight:600; color:var(--muted);">From:</label>
+          <input type="date" id="fin-from" onchange="renderFinance()" style="padding:6px 10px; font-size:0.85rem;" />
+          <label style="font-size:0.82rem; font-weight:600; color:var(--muted);">To:</label>
+          <input type="date" id="fin-to" onchange="renderFinance()" style="padding:6px 10px; font-size:0.85rem;" />
+          <button type="button" class="btn btn-sm btn-outline" onclick="setFinanceFilterToday()">Today</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="clearFinanceFilter()">All</button>
           <button class="btn btn-outline" onclick="exportFinanceCSV()">📥 Export Excel (CSV)</button>
           <button class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
         </div>
@@ -1452,16 +1462,77 @@
   }
 
   // --- SALE & EXPENSE ---
+  let finFilterInitialized = false;
+
+  function getLocalDateStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function ensureFinanceFilterInit() {
+    if (!finFilterInitialized) {
+      const today = getLocalDateStr();
+      const fromEl = document.getElementById("fin-from");
+      const toEl = document.getElementById("fin-to");
+      if (fromEl) fromEl.value = today;
+      if (toEl) toEl.value = today;
+      finFilterInitialized = true;
+    }
+  }
+
+  function getFilteredFinance() {
+    const fromVal = (document.getElementById("fin-from")?.value || "").trim();
+    const toVal = (document.getElementById("fin-to")?.value || "").trim();
+    return (state.finance || [])
+      .filter(item => (!fromVal || item.date >= fromVal) && (!toVal || item.date <= toVal))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  function setFinanceFilterToday() {
+    const today = getLocalDateStr();
+    document.getElementById("fin-from").value = today;
+    document.getElementById("fin-to").value = today;
+    finFilterInitialized = true;
+    renderFinance();
+  }
+
+  function clearFinanceFilter() {
+    document.getElementById("fin-from").value = "";
+    document.getElementById("fin-to").value = "";
+    finFilterInitialized = true;
+    renderFinance();
+  }
+
   function renderFinance() {
     const finDate = document.getElementById("fin-date");
-    if (!finDate.value) finDate.value = new Date().toISOString().split("T")[0];
+    if (!finDate.value) finDate.value = getLocalDateStr();
     if (!state.finance) state.finance = [];
+    ensureFinanceFilterInit();
 
+    const fromVal = (document.getElementById("fin-from")?.value || "").trim();
+    const toVal = (document.getElementById("fin-to")?.value || "").trim();
+    const printRangeEl = document.getElementById("fin-print-range");
+    if (printRangeEl) {
+      if (fromVal && toVal) {
+        printRangeEl.textContent = fromVal === toVal ? `Date: ${fromVal}` : `From: ${fromVal}  To: ${toVal}`;
+      } else if (fromVal) {
+        printRangeEl.textContent = `From: ${fromVal}`;
+      } else if (toVal) {
+        printRangeEl.textContent = `Up to: ${toVal}`;
+      } else {
+        printRangeEl.textContent = "All Dates";
+      }
+    }
+
+    const filtered = getFilteredFinance();
     const tbody = document.getElementById("finance-tbody");
     tbody.innerHTML = "";
     let totalSale = 0, totalExp = 0;
 
-    [...state.finance].sort((a, b) => b.date.localeCompare(a.date)).forEach(item => {
+    filtered.forEach(item => {
       totalSale += Number(item.sale) || 0;
       totalExp += Number(item.expense) || 0;
       const net = (Number(item.sale) || 0) - (Number(item.expense) || 0);
@@ -1478,8 +1549,8 @@
       tbody.appendChild(tr);
     });
 
-    if (state.finance.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted); text-align:center;">Abhi tak koi sale/expense entry nahi hai.</td></tr>`;
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted); text-align:center;">Selected date range mein koi sale/expense entry nahi hai.</td></tr>`;
     }
 
     document.getElementById("fin-total-sale").textContent = `Rs ${totalSale.toLocaleString()}`;
@@ -1505,7 +1576,7 @@
     });
     saveState(state, "finance");
     e.target.reset();
-    document.getElementById("fin-date").value = new Date().toISOString().split("T")[0];
+    document.getElementById("fin-date").value = getLocalDateStr();
     renderFinance();
     showToast("Sale & Expense entry saved!");
   }
@@ -1546,11 +1617,15 @@
   }
 
   function exportFinanceCSV() {
+    ensureFinanceFilterInit();
     const rows = [["Date", "Expense Detail", "Daily Sale", "Daily Expense", "Net Total", "Advance & Others"]];
-    (state.finance || []).forEach(f => {
+    getFilteredFinance().forEach(f => {
       rows.push([f.date, f.detail, f.sale, f.expense, (f.sale || 0) - (f.expense || 0), f.advance || ""]);
     });
-    downloadCSV("daily-sale-expense.csv", rows);
+    const fromVal = (document.getElementById("fin-from")?.value || "").trim();
+    const toVal = (document.getElementById("fin-to")?.value || "").trim();
+    const suffix = fromVal && toVal ? `-${fromVal}-to-${toVal}` : fromVal ? `-from-${fromVal}` : toVal ? `-to-${toVal}` : "-all";
+    downloadCSV(`daily-sale-expense${suffix}.csv`, rows);
   }
 
   // --- MALI & STAFF ---
